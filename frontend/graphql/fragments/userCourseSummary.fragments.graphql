@@ -39,10 +39,6 @@ fragment UserCourseSummaryCoreFields on UserCourseSummary {
   completion {
     ...CompletionDetailedFields
     ...CompletionCreditRegistrationStatusFields
-    course {
-      id
-      credit_registration_delegated_at
-    }
   }
   start_date
   tier_summaries {

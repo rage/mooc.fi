@@ -41,22 +41,28 @@ const NOT_ELIGIBLE_ID = "90100000-0000-0000-0000-000000000004"
 const REGISTERED_WHOLE_ID = "90100000-0000-0000-0000-000000000005"
 const REGISTRATION_ID = "aaaaaaaa-0000-0000-0000-000000000001"
 
+const STATUS_FIELDS = `
+  credit_registration_status {
+    handled_by
+    lookup_failed
+    not_started
+    opened_at
+    codes {
+      course_code
+      step
+      waits_for_course_code
+      url
+    }
+  }
+`
+
 const completionsQuery = gql`
-  query CompletionsWithStatus($course: String!) {
-    completionsPaginated(course: $course, first: 50) {
+  query CompletionsWithStatus {
+    completionsPaginated(course: "delegated", first: 50) {
       edges {
         node {
           id
-          credit_registration_status {
-            started
-            opened_at
-            codes {
-              course_code
-              step
-              waits_for_course_code
-              url
-            }
-          }
+          ${STATUS_FIELDS}
         }
       }
     }
@@ -64,24 +70,20 @@ const completionsQuery = gql`
 `
 
 const unboundedCompletionsQuery = gql`
-  query UnboundedCompletionsWithStatus($course: String!) {
-    completions(course: $course) {
+  query UnboundedCompletionsWithStatus {
+    completions(course: "delegated") {
       id
-      credit_registration_status {
-        started
-      }
+      ${STATUS_FIELDS}
     }
   }
 `
 
 const userCompletionsQuery = gql`
-  query UserCompletionsWithStatus($upstream_id: Int!) {
-    user(upstream_id: $upstream_id) {
+  query UserCompletionsWithStatus {
+    user(upstream_id: 3) {
       completions(course_slug: "delegated") {
         id
-        credit_registration_status {
-          started
-        }
+        ${STATUS_FIELDS}
       }
     }
   }
@@ -92,21 +94,36 @@ const ownCompletionsQuery = gql`
     currentUser {
       completions {
         id
-        credit_registration_status {
-          started
-        }
+        ${STATUS_FIELDS}
       }
     }
   }
 `
 
-const statusById = (res: any) =>
-  Object.fromEntries(
+const request = (
+  query: string,
+  headers: Record<string, string> = FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
+) => ctx.client.request<any>(query, {}, headers)
+
+/** Each listed completion's status, by completion id, as an admin sees it. */
+const fetchStatuses = async (): Promise<Record<string, any>> => {
+  const res = await request(completionsQuery)
+  return Object.fromEntries(
     res.completionsPaginated.edges.map(({ node }: any) => [
       node.id,
       node.credit_registration_status,
     ]),
   )
+}
+
+const delegatedStatus = (status: object = {}) => ({
+  handled_by: "COURSES_MOOC_FI",
+  lookup_failed: false,
+  not_started: false,
+  opened_at: null,
+  codes: [],
+  ...status,
+})
 
 // The completions query lists one completion per user.
 const createCompletion = (
@@ -168,7 +185,7 @@ describe("Completion.credit_registration_status", () => {
           course_id: COURSE_ID,
           user_id: OTHER_STUDENT_IDS[0],
           real_student_number: "012345678",
-          course_code: "tkt210281",
+          course_code: " tkt210281",
         },
         {
           completion_id: REGISTERED_WHOLE_ID,
@@ -212,17 +229,12 @@ describe("Completion.credit_registration_status", () => {
       requestedIds,
     )
 
-    const res = await ctx.client.request<any>(
-      completionsQuery,
-      { course: "delegated" },
-      FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
-    )
+    const statuses = await fetchStatuses()
 
     expect(requestedIds).toEqual([[NOT_STARTED_ID, STARTED_ID].sort()])
-    expect(statusById(res)).toEqual({
-      [NOT_STARTED_ID]: { started: false, opened_at: null, codes: [] },
-      [STARTED_ID]: {
-        started: true,
+    expect(statuses).toEqual({
+      [NOT_STARTED_ID]: delegatedStatus({ not_started: true }),
+      [STARTED_ID]: delegatedStatus({
         opened_at: "2026-11-21T08:00:00.000Z",
         codes: [
           {
@@ -232,11 +244,34 @@ describe("Completion.credit_registration_status", () => {
             url: `${COURSES_BASE_URL}/manage/credit-registration/registrations/${REGISTRATION_ID}`,
           },
         ],
-      },
-      [BEFORE_CUTOFF_ID]: null,
+      }),
+      [BEFORE_CUTOFF_ID]: delegatedStatus({ handled_by: "MOOC_FI" }),
       [NOT_ELIGIBLE_ID]: null,
-      [REGISTERED_WHOLE_ID]: { started: false, opened_at: null, codes: [] },
+      [REGISTERED_WHOLE_ID]: delegatedStatus(),
     })
+  })
+
+  it("is null on a course without a cutoff", async () => {
+    await ctx.prisma.course.update({
+      where: { id: COURSE_ID },
+      data: { credit_registration_delegated_at: null },
+    })
+    const lookup = replyWith([])
+
+    const statuses = await fetchStatuses()
+
+    expect(Object.values(statuses).every((status) => status === null)).toBe(
+      true,
+    )
+    expect(lookup.isDone()).toBe(false)
+  })
+
+  it("never reports not started beside a mooc.fi registration", async () => {
+    replyWith([])
+
+    const statuses = await fetchStatuses()
+
+    expect(statuses[STARTED_ID]).toEqual(delegatedStatus())
   })
 
   it("asks for at most 100 completions at a time", async () => {
@@ -252,33 +287,25 @@ describe("Completion.credit_registration_status", () => {
     replyWith([], requestedIds)
     replyWith([], requestedIds)
 
-    await ctx.client.request<any>(
-      userCompletionsQuery,
-      { upstream_id: 3 },
-      FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
-    )
+    await request(userCompletionsQuery)
 
     expect(requestedIds.map((ids) => ids.length).sort((a, b) => a - b)).toEqual(
       [1, 100],
     )
   })
 
-  it("is null for each completion when courses.mooc.fi fails", async () => {
+  it("reports a failed lookup when courses.mooc.fi fails", async () => {
     nock(COURSES_BASE_URL).post(STATUSES_PATH).reply(500, {})
 
-    const res = await ctx.client.request<any>(
-      completionsQuery,
-      { course: "delegated" },
-      FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
-    )
+    const statuses = await fetchStatuses()
 
-    expect(statusById(res)[NOT_STARTED_ID]).toBeNull()
-    expect(statusById(res)[STARTED_ID]).toBeNull()
-    expect(statusById(res)[REGISTERED_WHOLE_ID]).toEqual({
-      started: false,
-      opened_at: null,
-      codes: [],
-    })
+    expect(statuses[NOT_STARTED_ID]).toEqual(
+      delegatedStatus({ lookup_failed: true }),
+    )
+    expect(statuses[STARTED_ID]).toEqual(
+      delegatedStatus({ lookup_failed: true }),
+    )
+    expect(statuses[REGISTERED_WHOLE_ID]).toEqual(delegatedStatus())
   })
 
   it("keeps a code whose step is unknown, without a step", async () => {
@@ -297,91 +324,71 @@ describe("Completion.credit_registration_status", () => {
       },
     ])
 
-    const res = await ctx.client.request<any>(
-      completionsQuery,
-      { course: "delegated" },
-      FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
-    )
+    const statuses = await fetchStatuses()
 
-    expect(statusById(res)[STARTED_ID]).toEqual({
-      started: true,
-      opened_at: "2026-11-21T08:00:00.000Z",
-      codes: [
-        {
-          course_code: "TKT210282",
-          step: null,
-          waits_for_course_code: null,
-          url: null,
-        },
-      ],
-    })
+    expect(statuses[STARTED_ID]).toEqual(
+      delegatedStatus({
+        opened_at: "2026-11-21T08:00:00.000Z",
+        codes: [
+          {
+            course_code: "TKT210282",
+            step: null,
+            waits_for_course_code: null,
+            url: null,
+          },
+        ],
+      }),
+    )
   })
 
-  it("is null when courses.mooc.fi answers without opened_at", async () => {
+  it("reports a failed lookup when courses.mooc.fi answers without opened_at", async () => {
     replyWith([
       { moocfi_completion_id: STARTED_ID, opened_at: null, codes: [] },
     ])
 
-    const res = await ctx.client.request<any>(
-      completionsQuery,
-      { course: "delegated" },
-      FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
+    const statuses = await fetchStatuses()
+
+    expect(statuses[STARTED_ID]).toEqual(
+      delegatedStatus({ lookup_failed: true }),
     )
-
-    expect(statusById(res)[STARTED_ID]).toBeNull()
   })
 
-  it("refuses unbounded completion lists without asking", async () => {
-    const lookup = replyWith([])
-
-    await expect(
-      ctx.client.request(
-        unboundedCompletionsQuery,
-        { course: "delegated" },
-        FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
-      ),
-    ).rejects.toThrow(/more than 50 objects/)
-    expect(lookup.isDone()).toBe(false)
-  })
-
-  it("is null without asking when courses.mooc.fi is not configured", async () => {
+  it("reports a failed lookup without asking when courses.mooc.fi is not configured", async () => {
     config.COURSES_HANDOFF_SECRET = undefined
     const lookup = replyWith([])
 
-    const res = await ctx.client.request<any>(
-      completionsQuery,
-      { course: "delegated" },
-      FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
-    )
+    const statuses = await fetchStatuses()
 
     expect(lookup.isDone()).toBe(false)
-    expect(statusById(res)[NOT_STARTED_ID]).toBeNull()
+    expect(statuses[NOT_STARTED_ID]).toEqual(
+      delegatedStatus({ lookup_failed: true }),
+    )
   })
 
-  it("refuses course owners", async () => {
+  it.each([
+    {
+      who: "course owners",
+      query: completionsQuery,
+      headers: FAKE_NORMAL_USER_AUTHORIZATION_HEADERS,
+      refusal: /Not authorized/,
+    },
+    {
+      who: "students on their own completions",
+      query: ownCompletionsQuery,
+      headers: FAKE_THIRD_USER_AUTHORIZATION_HEADERS,
+      refusal: /Not authorized/,
+    },
+    {
+      who: "admins on unbounded completion lists",
+      query: unboundedCompletionsQuery,
+      headers: FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
+      refusal: /more than 50 objects/,
+    },
+  ])("refuses $who without asking", async ({ query, headers, refusal }) => {
     await grantOwnership(ctx.prisma, COURSE_ID)
     const lookup = replyWith([])
 
-    await expect(
-      ctx.client.request(
-        completionsQuery,
-        { course: "delegated" },
-        FAKE_NORMAL_USER_AUTHORIZATION_HEADERS,
-      ),
-    ).rejects.toThrow(/Not authorized/)
-    expect(lookup.isDone()).toBe(false)
-  })
-
-  it("refuses students on their own completions", async () => {
-    const lookup = replyWith([])
-
-    await expect(
-      ctx.client.request(
-        ownCompletionsQuery,
-        {},
-        FAKE_THIRD_USER_AUTHORIZATION_HEADERS,
-      ),
-    ).rejects.toThrow(/Not authorized/)
+    await expect(request(query, headers)).rejects.toThrow(refusal)
     expect(lookup.isDone()).toBe(false)
   })
 })

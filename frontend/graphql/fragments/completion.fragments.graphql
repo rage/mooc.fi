@@ -47,7 +47,6 @@ fragment CompletionsQueryNodeFields on Completion {
   }
   course {
     ...CourseCoreFields
-    credit_registration_delegated_at
   }
   completions_registered {
     id
@@ -78,7 +77,9 @@ fragment CompletionsQueryConnectionFields on QueryCompletionsPaginated_type_Conn
 # Admins only: the backend refuses credit_registration_status to anyone else.
 fragment CompletionCreditRegistrationStatusFields on Completion {
   credit_registration_status {
-    started
+    handled_by
+    lookup_failed
+    not_started
     opened_at
     codes {
       course_code

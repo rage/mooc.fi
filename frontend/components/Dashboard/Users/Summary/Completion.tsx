@@ -18,9 +18,7 @@ import {
   useCollapseContextCourse,
 } from "./contexts/CollapseContext"
 import CollapseButton from "/components/Buttons/CollapseButton"
-import CreditRegistrationStatusLines, {
-  hasCreditRegistrationStatusLines,
-} from "/components/Dashboard/CreditRegistrationStatusLines"
+import CreditRegistrationStatusLines from "/components/Dashboard/CreditRegistrationStatusLines"
 import { CompletionListItem } from "/components/Home/Completions"
 import { useTranslator } from "/hooks/useTranslator"
 import ProfileTranslations from "/translations/profile"
@@ -123,10 +121,12 @@ function Completion({ completion, course }: CompletionProps) {
           />
         </TableCell>
       </CollapseTableRow>
-      {hasCreditRegistrationStatusLines(completion) && (
+      {completion.credit_registration_status && (
         <CreditRegistrationStatusRow>
           <TableCell colSpan={3}>
-            <CreditRegistrationStatusLines completion={completion} />
+            <CreditRegistrationStatusLines
+              status={completion.credit_registration_status}
+            />
           </TableCell>
         </CreditRegistrationStatusRow>
       )}

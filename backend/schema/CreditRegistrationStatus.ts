@@ -30,16 +30,28 @@ export const CreditRegistrationCodeStatus = objectType({
   },
 })
 
+export const CreditRegistrationHandler = enumType({
+  name: "CreditRegistrationHandler",
+  description: "Who registers a completion's credits.",
+  members: ["MOOC_FI", "COURSES_MOOC_FI"],
+})
+
 export const CreditRegistrationStatus = objectType({
   name: "CreditRegistrationStatus",
   description:
-    "How far courses.mooc.fi has got with registering a completion's credits.",
+    "Who registers a completion's credits and, for courses.mooc.fi, how far it has got.",
   definition(t) {
-    t.nonNull.boolean("started", {
-      description:
-        "Whether the student has opened the registration on courses.mooc.fi. Also false when mooc.fi already has the whole completion registered and courses.mooc.fi was not asked.",
+    t.nonNull.field("handled_by", { type: "CreditRegistrationHandler" })
+    t.nonNull.boolean("lookup_failed", {
+      description: "courses.mooc.fi could not be asked right now.",
     })
-    t.datetime("opened_at")
+    t.nonNull.boolean("not_started", {
+      description:
+        "The student has not started the registration on courses.mooc.fi.",
+    })
+    t.datetime("opened_at", {
+      description: "When the student first opened the registration.",
+    })
     t.nonNull.list.nonNull.field("codes", {
       type: "CreditRegistrationCodeStatus",
       description:

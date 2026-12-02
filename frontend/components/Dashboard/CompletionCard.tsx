@@ -41,15 +41,15 @@ const CreditRegistrationStatusLinesStyled = styled(
   margin-top: 0.25rem;
 `
 
+/** A completion as the course completions list loads it. */
+export type CompletionsListCompletion =
+  CompletionsQueryConnectionFieldsFragment["edges"][number]["node"]
+
 interface CompletionCardProps {
-  completer: CompletionsQueryConnectionFieldsFragment["edges"][number]["node"]
-  showCreditRegistrationStatus?: boolean
+  completer: CompletionsListCompletion
 }
 
-function CompletionCard({
-  completer,
-  showCreditRegistrationStatus = false,
-}: CompletionCardProps) {
+function CompletionCard({ completer }: CompletionCardProps) {
   const t = useTranslator(CoursesTranslations)
   const languageKey =
     LanguageNameKeys[
@@ -95,8 +95,10 @@ function CompletionCard({
               <CompletionInfoText component="span">
                 {completionDate}
               </CompletionInfoText>
-              {showCreditRegistrationStatus && (
-                <CreditRegistrationStatusLinesStyled completion={completer} />
+              {completer.credit_registration_status && (
+                <CreditRegistrationStatusLinesStyled
+                  status={completer.credit_registration_status}
+                />
               )}
             </>
           }

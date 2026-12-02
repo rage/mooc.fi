@@ -30,7 +30,7 @@ const undefinedIfEmpty = (value?: string) => (value !== "" ? value : undefined)
 const CompletionsList = ({ search }: CompletionsListProps) => {
   const completionLanguage = useContext(CourseLanguageContext)
   const course = useQueryParameter("slug")
-  // Course owners also use this list, but the status is for admins only.
+  // Course owners also use this list, but the backend refuses the status to anyone but admins.
   const { admin } = useLoginStateContext()
 
   const [queryDetails, setQueryDetails] = useState<QueryDetails>({
@@ -88,7 +88,6 @@ const CompletionsList = ({ search }: CompletionsListProps) => {
   return (
     <CompletionsListWithData
       completions={completions}
-      showCreditRegistrationStatus={admin}
       onLoadMore={() =>
         setQueryDetails({
           start: endCursor,

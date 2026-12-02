@@ -5,7 +5,7 @@
 import { FieldPolicy, FieldReadFunction, TypePolicies, TypePolicy } from '@apollo/client/cache';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
-// Generated on 2026-12-02T16:06:02+02:00
+// Generated on 2026-12-02T16:14:40+02:00
 
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
@@ -165,7 +165,7 @@ export type Completion = {
   created_at: Scalars['DateTime']['output'];
   credit_registration_identification_answer: Maybe<Scalars['String']['output']>;
   credit_registration_justification: Maybe<Scalars['String']['output']>;
-  /** Admins only. Asks courses.mooc.fi; null when it could not be asked or does not register this completion: not eligible, dated before the course's cutoff, or a course without one. */
+  /** Admins only. Null when the completion is not eligible for credits or its course hands nothing to courses.mooc.fi. */
   credit_registration_status: Maybe<CreditRegistrationStatus>;
   eligible_for_ects: Maybe<Scalars['Boolean']['output']>;
   email: Scalars['String']['output'];
@@ -1232,14 +1232,24 @@ export type CreditRegistrationCodeStatus = {
   waits_for_course_code: Maybe<Scalars['String']['output']>;
 };
 
-/** How far courses.mooc.fi has got with registering a completion's credits. */
+/** Who registers a completion's credits. */
+export enum CreditRegistrationHandler {
+  COURSES_MOOC_FI = 'COURSES_MOOC_FI',
+  MOOC_FI = 'MOOC_FI'
+}
+
+/** Who registers a completion's credits and, for courses.mooc.fi, how far it has got. */
 export type CreditRegistrationStatus = {
   __typename: 'CreditRegistrationStatus';
   /** Lowest tier first. Leaves out codes already registered on mooc.fi. */
   codes: Array<CreditRegistrationCodeStatus>;
+  handled_by: CreditRegistrationHandler;
+  /** courses.mooc.fi could not be asked right now. */
+  lookup_failed: Scalars['Boolean']['output'];
+  /** The student has not started the registration on courses.mooc.fi. */
+  not_started: Scalars['Boolean']['output'];
+  /** When the student first opened the registration. */
   opened_at: Maybe<Scalars['DateTime']['output']>;
-  /** Whether the student has opened the registration on courses.mooc.fi. Also false when mooc.fi already has the whole completion registered and courses.mooc.fi was not asked. */
-  started: Scalars['Boolean']['output'];
 };
 
 /** A step on courses.mooc.fi's credit registration timeline. */
@@ -5183,11 +5193,13 @@ export type CreditRegistrationCodeStatusFieldPolicy = {
 	url?: FieldPolicy<any> | FieldReadFunction<any>,
 	waits_for_course_code?: FieldPolicy<any> | FieldReadFunction<any>
 };
-export type CreditRegistrationStatusKeySpecifier = ('codes' | 'opened_at' | 'started' | CreditRegistrationStatusKeySpecifier)[];
+export type CreditRegistrationStatusKeySpecifier = ('codes' | 'handled_by' | 'lookup_failed' | 'not_started' | 'opened_at' | CreditRegistrationStatusKeySpecifier)[];
 export type CreditRegistrationStatusFieldPolicy = {
 	codes?: FieldPolicy<any> | FieldReadFunction<any>,
-	opened_at?: FieldPolicy<any> | FieldReadFunction<any>,
-	started?: FieldPolicy<any> | FieldReadFunction<any>
+	handled_by?: FieldPolicy<any> | FieldReadFunction<any>,
+	lookup_failed?: FieldPolicy<any> | FieldReadFunction<any>,
+	not_started?: FieldPolicy<any> | FieldReadFunction<any>,
+	opened_at?: FieldPolicy<any> | FieldReadFunction<any>
 };
 export type EmailDeliveryKeySpecifier = ('created_at' | 'email' | 'email_template' | 'email_template_id' | 'error' | 'error_message' | 'id' | 'organization' | 'organization_id' | 'sent' | 'updated_at' | 'user' | 'user_id' | 'user_organization_join_confirmation' | EmailDeliveryKeySpecifier)[];
 export type EmailDeliveryFieldPolicy = {

@@ -1,16 +1,32 @@
 import axios from "axios"
 import DataLoader from "dataloader"
 import { chunk } from "lodash"
-import { Logger } from "winston"
+import * as winston from "winston"
 
-import { COURSES_BASE_URL, COURSES_HANDOFF_SECRET } from "../config"
+import type { Context } from "../context"
+import { Completion } from "../generated/prisma"
+import { isCompletedBeforeCutoff } from "../util/completedBeforeCutoff"
 import { isUuid } from "../util/guards"
 import { requestErrorLogFields } from "../util/requestErrorLogFields"
+import {
+  coursesMoocFiUrl,
+  isCoursesMoocFiConfigured,
+  postToCoursesMoocFi,
+} from "./coursesMoocFi"
 
 const STATUSES_PATH = "/api/v0/moocfi/credit-registration-statuses"
 const STATUSES_TIMEOUT_MS = 3_000
 const MAX_IDS_PER_REQUEST = 100
-const BATCH_WINDOW_MS = 20
+
+const logger = winston.createLogger({
+  level: "info",
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.json(),
+  ),
+  defaultMeta: { service: "credit-registration-statuses" },
+  transports: [new winston.transports.Console()],
+})
 
 /**
  * courses.mooc.fi's admin timeline steps. Mirrors the serialization of its `TimelineStep`
@@ -78,14 +94,10 @@ const parseCodeStatus = (code: any): CoursesCodeStatus => {
 }
 
 const fetchChunk = async (completionIds: string[]) => {
-  const response = await axios.post<{ completions?: unknown }>(
-    new URL(STATUSES_PATH, COURSES_BASE_URL).href,
+  const response = await postToCoursesMoocFi<{ completions?: unknown }>(
+    STATUSES_PATH,
     { moocfi_completion_ids: completionIds },
-    {
-      headers: { Authorization: `Bearer ${COURSES_HANDOFF_SECRET}` },
-      timeout: STATUSES_TIMEOUT_MS,
-      maxRedirects: 0,
-    },
+    { timeoutMs: STATUSES_TIMEOUT_MS },
   )
   const { completions } = response.data
   if (!Array.isArray(completions)) {
@@ -120,10 +132,10 @@ const fetchChunk = async (completionIds: string[]) => {
  * student has not started its registration; rejects when courses.mooc.fi can't be asked or is
  * not configured.
  */
-export const createCreditRegistrationStatusLoader = (logger: Logger) =>
+export const createCreditRegistrationStatusLoader = () =>
   new DataLoader<string, CoursesCompletionStatus | null>(
     async (completionIds) => {
-      if (!COURSES_BASE_URL || !COURSES_HANDOFF_SECRET) {
+      if (!isCoursesMoocFiConfigured()) {
         const error = new Error("courses.mooc.fi is not configured")
         return completionIds.map(() => error)
       }
@@ -150,6 +162,107 @@ export const createCreditRegistrationStatusLoader = (logger: Logger) =>
       }
       return results
     },
-    // Completions of a page resolve after their own database reads, not all in one tick.
-    { batchScheduleFn: (callback) => setTimeout(callback, BATCH_WINDOW_MS) },
   )
+
+/** Who registers a completion's credits. */
+export type CreditRegistrationHandler = "MOOC_FI" | "COURSES_MOOC_FI"
+
+/** What admins are shown about a completion's credit registration. */
+export interface CreditRegistrationStatus {
+  handled_by: CreditRegistrationHandler
+  lookup_failed: boolean
+  not_started: boolean
+  opened_at: Date | null
+  codes: Array<{
+    course_code: string
+    step: CreditRegistrationStep | null
+    waits_for_course_code: string | null
+    url: string | null
+  }>
+}
+
+const NOTHING_TO_REPORT: Omit<CreditRegistrationStatus, "handled_by"> = {
+  lookup_failed: false,
+  not_started: false,
+  opened_at: null,
+  codes: [],
+}
+
+const normalizeCourseCode = (code: string) => code.trim().toLowerCase()
+
+const registrationUrl = (creditRegistrationId: string | null) =>
+  creditRegistrationId
+    ? coursesMoocFiUrl(
+        `/manage/credit-registration/registrations/${creditRegistrationId}`,
+      )
+    : null
+
+/**
+ * The credit registration status of `completion`, asking courses.mooc.fi when it registers the
+ * credits. Null when there is nothing to register or the course hands nothing to courses.mooc.fi.
+ * Codes already registered on mooc.fi are left out.
+ */
+export const getCreditRegistrationStatus = async (
+  completion: Pick<
+    Completion,
+    "id" | "course_id" | "eligible_for_ects" | "completion_date" | "created_at"
+  >,
+  ctx: Pick<Context, "loaders">,
+): Promise<CreditRegistrationStatus | null> => {
+  if (!completion.eligible_for_ects || !completion.course_id) {
+    return null
+  }
+  const [course, registrations] = await Promise.all([
+    ctx.loaders.course.load(completion.course_id),
+    ctx.loaders.completionRegistrations.load(completion.id),
+  ])
+  const cutoff = course?.credit_registration_delegated_at
+  if (!cutoff) {
+    return null
+  }
+  if (isCompletedBeforeCutoff(completion, cutoff)) {
+    return { handled_by: "MOOC_FI", ...NOTHING_TO_REPORT }
+  }
+
+  const delegated = { handled_by: "COURSES_MOOC_FI" } as const
+  // Registered without a code means registered as a whole, so courses.mooc.fi has nothing to add.
+  if (registrations.some((registration) => !registration.course_code)) {
+    return { ...delegated, ...NOTHING_TO_REPORT }
+  }
+
+  let status
+  try {
+    status = await ctx.loaders.creditRegistrationStatus.load(completion.id)
+  } catch {
+    return { ...delegated, ...NOTHING_TO_REPORT, lookup_failed: true }
+  }
+  if (!status) {
+    // A registration recorded on mooc.fi shows the student did start it.
+    return {
+      ...delegated,
+      ...NOTHING_TO_REPORT,
+      not_started: registrations.length === 0,
+    }
+  }
+
+  const registeredCodes = new Set(
+    registrations.map((registration) =>
+      normalizeCourseCode(registration.course_code!),
+    ),
+  )
+  return {
+    ...delegated,
+    ...NOTHING_TO_REPORT,
+    opened_at: status.opened_at,
+    codes: status.codes
+      .filter(
+        (code) => !registeredCodes.has(normalizeCourseCode(code.course_code)),
+      )
+      .map((code) => ({
+        course_code: code.course_code,
+        step: code.step,
+        waits_for_course_code: code.waits_for_course_code,
+        url: registrationUrl(code.credit_registration_id),
+      })),
+  }
+}

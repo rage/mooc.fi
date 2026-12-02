@@ -4,11 +4,11 @@ import axios from "axios"
 import { Request, Response } from "express"
 import jwt from "jsonwebtoken"
 
+import { JWT_SECRET } from "../../config"
 import {
-  COURSES_BASE_URL,
-  COURSES_HANDOFF_SECRET,
-  JWT_SECRET,
-} from "../../config"
+  isCoursesMoocFiConfigured,
+  postToCoursesMoocFi,
+} from "../../services/coursesMoocFi"
 import {
   issueUserAccessToken,
   isUserAccessTokenIssuingConfigured,
@@ -84,8 +84,7 @@ const carriesSameSiteArrival = (req: Request) =>
 
 const isConfigured = () =>
   Boolean(
-    COURSES_BASE_URL &&
-    COURSES_HANDOFF_SECRET &&
+    isCoursesMoocFiConfigured() &&
     JWT_SECRET &&
     isUserAccessTokenIssuingConfigured(),
   )
@@ -192,14 +191,10 @@ export class CoursesHandoffController extends Controller {
   ): Promise<Result<Handoff, Response>> => {
     let response
     try {
-      response = await axios.post(
-        new URL(REDEEM_PATH, COURSES_BASE_URL).href,
+      response = await postToCoursesMoocFi<any>(
+        REDEEM_PATH,
         { token, client_ip: req.ip },
-        {
-          headers: { Authorization: `Bearer ${COURSES_HANDOFF_SECRET}` },
-          timeout: REDEEM_TIMEOUT_MS,
-          maxRedirects: 0,
-        },
+        { timeoutMs: REDEEM_TIMEOUT_MS },
       )
     } catch (error) {
       const refusal = axios.isAxiosError(error) ? error.response : undefined

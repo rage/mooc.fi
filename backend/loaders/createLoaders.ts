@@ -1,8 +1,8 @@
-import { Logger } from "winston"
-
 import { ExtendedPrismaClient } from "../prisma"
 import { createCreditRegistrationStatusLoader } from "../services/creditRegistrationStatuses"
 import { createCompletionLinkLoader } from "./completionLinkLoader"
+import { createCompletionRegistrationsLoader } from "./completionRegistrationsLoader"
+import { createCourseLoader } from "./courseLoader"
 import { createCourseSponsorsLoader } from "./courseSponsorsLoader"
 import { createCourseTagsLoader } from "./courseTagsLoader"
 import { createExerciseProgressLoader } from "./exerciseProgressLoader"
@@ -15,7 +15,7 @@ import { createUserCourseProgressExtraLoader } from "./userCourseProgressExtraLo
 import { createUserCourseProgressLoader } from "./userCourseProgressLoader"
 import { createUserCourseServiceProgressesLoader } from "./userCourseServiceProgressesLoader"
 
-export function createLoaders(prisma: ExtendedPrismaClient, logger: Logger) {
+export function createLoaders(prisma: ExtendedPrismaClient) {
   return {
     courseTags: createCourseTagsLoader(prisma),
     courseSponsors: createCourseSponsorsLoader(prisma),
@@ -30,6 +30,8 @@ export function createLoaders(prisma: ExtendedPrismaClient, logger: Logger) {
     exercisesByCustomId: createExercisesByCustomIdLoader(prisma),
     userCourseServiceProgresses:
       createUserCourseServiceProgressesLoader(prisma),
-    creditRegistrationStatus: createCreditRegistrationStatusLoader(logger),
+    course: createCourseLoader(prisma),
+    completionRegistrations: createCompletionRegistrationsLoader(prisma),
+    creditRegistrationStatus: createCreditRegistrationStatusLoader(),
   }
 }

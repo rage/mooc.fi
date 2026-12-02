@@ -2,11 +2,11 @@ import { styled } from "@mui/material/styles"
 
 import { useTranslator } from "/hooks/useTranslator"
 import UsersTranslations from "/translations/users"
-import { isCompletedAfterCutoff } from "/util/creditRegistrationDelegation"
 import { formatDateTime } from "/util/dataFormatFunctions"
 
 import {
   CompletionCreditRegistrationStatusFieldsFragment,
+  CreditRegistrationHandler,
   CreditRegistrationStep,
 } from "/graphql/generated"
 
@@ -60,52 +60,25 @@ const OpenLink = styled("a")`
   white-space: nowrap;
 `
 
-interface StatusCompletion {
-  completion_date?: string | null
-  created_at?: string | null
-  eligible_for_ects?: boolean | null
-  registered?: boolean | null
-  course?: { credit_registration_delegated_at?: string | null } | null
-  credit_registration_status?: CreditRegistrationStatus | null
-}
-
-/** Whether {@link CreditRegistrationStatusLines} renders anything for `completion`. */
-export const hasCreditRegistrationStatusLines = (
-  completion: StatusCompletion,
-) =>
-  Boolean(
-    completion.eligible_for_ects &&
-    completion.course?.credit_registration_delegated_at,
-  )
-
 interface CreditRegistrationStatusLinesProps {
-  completion: StatusCompletion
+  status: CreditRegistrationStatus
   className?: string
 }
 
-/**
- * Admin-only lines on who registers a completion's credits and, for courses.mooc.fi, how far it
- * has got. Renders nothing on courses without a cutoff and on completions not eligible for credits.
- */
+/** Admin-only lines on who registers a completion's credits and, for courses.mooc.fi, how far it has got. */
 function CreditRegistrationStatusLines({
-  completion,
+  status,
   className,
 }: CreditRegistrationStatusLinesProps) {
   const t = useTranslator(UsersTranslations)
 
-  if (!hasCreditRegistrationStatusLines(completion)) {
-    return null
-  }
-
-  if (!isCompletedAfterCutoff(completion)) {
+  if (status.handled_by === CreditRegistrationHandler.MOOC_FI) {
     return (
       <Lines className={className}>
         <Line>{t("creditRegistrationThroughMoocFi")}</Line>
       </Lines>
     )
   }
-
-  const status = completion.credit_registration_status
 
   const codeLabel = (code: CodeStatus) => {
     if (code.waits_for_course_code) {
@@ -118,18 +91,18 @@ function CreditRegistrationStatusLines({
       return t("creditRegistrationLookupFailed")
     }
     return t(stepLabelKeys[code.step], {
-      date: formatDateTime(status?.opened_at),
+      date: formatDateTime(status.opened_at),
     })
   }
 
   return (
     <Lines className={className}>
       <Line>{t("creditRegistrationThroughCourses")}</Line>
-      {!status && <Line>{t("creditRegistrationLookupFailed")}</Line>}
-      {status && !status.started && !completion.registered && (
-        <Line>{t("creditRegistrationNotStarted")}</Line>
+      {status.lookup_failed && (
+        <Line>{t("creditRegistrationLookupFailed")}</Line>
       )}
-      {status?.codes.map((code) => (
+      {status.not_started && <Line>{t("creditRegistrationNotStarted")}</Line>}
+      {status.codes.map((code) => (
         <CodeLine key={code.course_code}>
           <Code>{code.course_code}</Code>
           <span>
