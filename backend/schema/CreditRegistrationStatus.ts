@@ -14,7 +14,11 @@ export const CreditRegistrationCodeStatus = objectType({
     "Where courses.mooc.fi is with one Sisu course code of a completion.",
   definition(t) {
     t.nonNull.string("course_code")
-    t.nonNull.field("step", { type: "CreditRegistrationStep" })
+    t.field("step", {
+      type: "CreditRegistrationStep",
+      description:
+        "Null when courses.mooc.fi reports a step mooc.fi doesn't know.",
+    })
     t.string("waits_for_course_code", {
       description:
         "The code that must be registered first; set only while this one waits for it, whatever `step` says.",

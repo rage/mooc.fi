@@ -43,16 +43,44 @@ const REGISTRATION_ID = "aaaaaaaa-0000-0000-0000-000000000001"
 
 const completionsQuery = gql`
   query CompletionsWithStatus($course: String!) {
+    completionsPaginated(course: $course, first: 50) {
+      edges {
+        node {
+          id
+          credit_registration_status {
+            started
+            opened_at
+            codes {
+              course_code
+              step
+              waits_for_course_code
+              url
+            }
+          }
+        }
+      }
+    }
+  }
+`
+
+const unboundedCompletionsQuery = gql`
+  query UnboundedCompletionsWithStatus($course: String!) {
     completions(course: $course) {
       id
       credit_registration_status {
         started
-        opened_at
-        codes {
-          course_code
-          step
-          waits_for_course_code
-          url
+      }
+    }
+  }
+`
+
+const userCompletionsQuery = gql`
+  query UserCompletionsWithStatus($upstream_id: Int!) {
+    user(upstream_id: $upstream_id) {
+      completions(course_slug: "delegated") {
+        id
+        credit_registration_status {
+          started
         }
       }
     }
@@ -74,7 +102,10 @@ const ownCompletionsQuery = gql`
 
 const statusById = (res: any) =>
   Object.fromEntries(
-    res.completions.map((c: any) => [c.id, c.credit_registration_status]),
+    res.completionsPaginated.edges.map(({ node }: any) => [
+      node.id,
+      node.credit_registration_status,
+    ]),
   )
 
 // The completions query lists one completion per user.
@@ -209,23 +240,10 @@ describe("Completion.credit_registration_status", () => {
   })
 
   it("asks for at most 100 completions at a time", async () => {
-    const userIds = Array.from(
-      { length: 100 },
-      (_, i) => `90200000-0000-0000-0000-${String(i).padStart(12, "0")}`,
-    )
-    await ctx.prisma.user.createMany({
-      data: userIds.map((id, i) => ({
-        id,
-        upstream_id: 90_000 + i,
-        email: `student${i}@example.com`,
-        username: `student${i}`,
-        administrator: false,
-      })),
-    })
     await ctx.prisma.completion.createMany({
-      data: userIds.map((user_id) => ({
+      data: Array.from({ length: 100 }, () => ({
         course_id: COURSE_ID,
-        user_id,
+        user_id: STUDENT_ID,
         email: "student@example.com",
         completion_date: AFTER_CUTOFF,
       })),
@@ -235,13 +253,13 @@ describe("Completion.credit_registration_status", () => {
     replyWith([], requestedIds)
 
     await ctx.client.request<any>(
-      completionsQuery,
-      { course: "delegated" },
+      userCompletionsQuery,
+      { upstream_id: 3 },
       FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
     )
 
     expect(requestedIds.map((ids) => ids.length).sort((a, b) => a - b)).toEqual(
-      [2, 100],
+      [1, 100],
     )
   })
 
@@ -263,7 +281,7 @@ describe("Completion.credit_registration_status", () => {
     })
   })
 
-  it("is null when courses.mooc.fi answers with an unknown step", async () => {
+  it("keeps a code whose step is unknown, without a step", async () => {
     replyWith([
       {
         moocfi_completion_id: STARTED_ID,
@@ -285,7 +303,45 @@ describe("Completion.credit_registration_status", () => {
       FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
     )
 
+    expect(statusById(res)[STARTED_ID]).toEqual({
+      started: true,
+      opened_at: "2026-11-21T08:00:00.000Z",
+      codes: [
+        {
+          course_code: "TKT210282",
+          step: null,
+          waits_for_course_code: null,
+          url: null,
+        },
+      ],
+    })
+  })
+
+  it("is null when courses.mooc.fi answers without opened_at", async () => {
+    replyWith([
+      { moocfi_completion_id: STARTED_ID, opened_at: null, codes: [] },
+    ])
+
+    const res = await ctx.client.request<any>(
+      completionsQuery,
+      { course: "delegated" },
+      FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
+    )
+
     expect(statusById(res)[STARTED_ID]).toBeNull()
+  })
+
+  it("refuses unbounded completion lists without asking", async () => {
+    const lookup = replyWith([])
+
+    await expect(
+      ctx.client.request(
+        unboundedCompletionsQuery,
+        { course: "delegated" },
+        FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
+      ),
+    ).rejects.toThrow(/more than 50 objects/)
+    expect(lookup.isDone()).toBe(false)
   })
 
   it("is null without asking when courses.mooc.fi is not configured", async () => {

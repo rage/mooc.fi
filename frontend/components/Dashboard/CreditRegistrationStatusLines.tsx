@@ -107,12 +107,20 @@ function CreditRegistrationStatusLines({
 
   const status = completion.credit_registration_status
 
-  const codeLabel = (code: CodeStatus) =>
-    code.waits_for_course_code
-      ? t("creditRegistrationWaitsFor", { code: code.waits_for_course_code })
-      : t(stepLabelKeys[code.step], {
-          date: formatDateTime(status?.opened_at),
-        })
+  const codeLabel = (code: CodeStatus) => {
+    if (code.waits_for_course_code) {
+      return t("creditRegistrationWaitsFor", {
+        code: code.waits_for_course_code,
+      })
+    }
+    // courses.mooc.fi reported a step mooc.fi doesn't know.
+    if (!code.step) {
+      return t("creditRegistrationLookupFailed")
+    }
+    return t(stepLabelKeys[code.step], {
+      date: formatDateTime(status?.opened_at),
+    })
+  }
 
   return (
     <Lines className={className}>

@@ -5,7 +5,7 @@
 import { FieldPolicy, FieldReadFunction, TypePolicies, TypePolicy } from '@apollo/client/cache';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
-// Generated on 2026-12-02T15:27:46+02:00
+// Generated on 2026-12-02T16:06:02+02:00
 
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
@@ -1224,7 +1224,8 @@ export type CourseWhereUniqueInput = {
 export type CreditRegistrationCodeStatus = {
   __typename: 'CreditRegistrationCodeStatus';
   course_code: Scalars['String']['output'];
-  step: CreditRegistrationStep;
+  /** Null when courses.mooc.fi reports a step mooc.fi doesn't know. */
+  step: Maybe<CreditRegistrationStep>;
   /** courses.mooc.fi's admin page of the registration; null until it has one. */
   url: Maybe<Scalars['String']['output']>;
   /** The code that must be registered first; set only while this one waits for it, whatever `step` says. */

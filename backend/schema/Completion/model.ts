@@ -20,6 +20,8 @@ const registrationUrl = (creditRegistrationId: string | null) =>
       ).href
     : null
 
+const normalizeCourseCode = (code: string) => code.trim().toLowerCase()
+
 export const Completion = objectType({
   name: "Completion",
   definition(t) {
@@ -190,6 +192,11 @@ export const Completion = objectType({
         "Admins only. Asks courses.mooc.fi; null when it could not be asked or does not register this completion: not eligible, dated before the course's cutoff, or a course without one.",
       authorize: isAdmin,
       resolve: async (completion, _, ctx) => {
+        if (ctx.disableRelations) {
+          throw new GraphQLForbiddenError(
+            "Cannot query credit registration status when asking for more than 50 objects",
+          )
+        }
         if (!completion.eligible_for_ects || !completion.course_id) {
           return null
         }
@@ -224,7 +231,7 @@ export const Completion = objectType({
 
         const registeredCodes = new Set(
           registrations.map((registration) =>
-            registration.course_code!.toLowerCase(),
+            normalizeCourseCode(registration.course_code!),
           ),
         )
         return {
@@ -232,7 +239,8 @@ export const Completion = objectType({
           opened_at: status.opened_at,
           codes: status.codes
             .filter(
-              (code) => !registeredCodes.has(code.course_code.toLowerCase()),
+              (code) =>
+                !registeredCodes.has(normalizeCourseCode(code.course_code)),
             )
             .map((code) => ({
               course_code: code.course_code,

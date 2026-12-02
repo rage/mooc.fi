@@ -12,7 +12,10 @@ const STATUSES_TIMEOUT_MS = 3_000
 const MAX_IDS_PER_REQUEST = 100
 const BATCH_WINDOW_MS = 20
 
-/** courses.mooc.fi's admin timeline steps, as its `TimelineStep` serializes them. */
+/**
+ * courses.mooc.fi's admin timeline steps. Mirrors the serialization of its `TimelineStep`
+ * (models/src/library/credit_registration/timeline.rs); a step missing here reads as unknown.
+ */
 export const CREDIT_REGISTRATION_STEPS = [
   "course_not_registrable_yet",
   "waiting_for_student_number",
@@ -32,13 +35,15 @@ export const CREDIT_REGISTRATION_STEPS = [
   "no_longer_registrable",
 ] as const
 
+/** One of {@link CREDIT_REGISTRATION_STEPS}. */
 export type CreditRegistrationStep = (typeof CREDIT_REGISTRATION_STEPS)[number]
 
 /** Where one Sisu course code of a completion is in courses.mooc.fi's credit registration. */
 export interface CoursesCodeStatus {
   course_code: string
   credit_registration_id: string | null
-  step: CreditRegistrationStep
+  /** Null when courses.mooc.fi reports a step mooc.fi doesn't know. */
+  step: CreditRegistrationStep | null
   waits_for_course_code: string | null
 }
 
@@ -57,7 +62,6 @@ const isOptionalString = (value: unknown): value is string | null =>
 const parseCodeStatus = (code: any): CoursesCodeStatus => {
   if (
     typeof code?.course_code !== "string" ||
-    !isStep(code.step) ||
     !isOptionalString(code.waits_for_course_code) ||
     !(
       code.credit_registration_id == null || isUuid(code.credit_registration_id)
@@ -68,7 +72,7 @@ const parseCodeStatus = (code: any): CoursesCodeStatus => {
   return {
     course_code: code.course_code,
     credit_registration_id: code.credit_registration_id ?? null,
-    step: code.step,
+    step: isStep(code.step) ? code.step : null,
     waits_for_course_code: code.waits_for_course_code ?? null,
   }
 }
@@ -90,9 +94,13 @@ const fetchChunk = async (completionIds: string[]) => {
 
   const statuses = new Map<string, CoursesCompletionStatus>()
   for (const completion of completions) {
-    const openedAt = new Date(completion?.opened_at)
+    const openedAt =
+      typeof completion?.opened_at === "string"
+        ? new Date(completion.opened_at)
+        : null
     if (
       typeof completion?.moocfi_completion_id !== "string" ||
+      !openedAt ||
       isNaN(openedAt.getTime()) ||
       !Array.isArray(completion.codes)
     ) {
@@ -120,25 +128,27 @@ export const createCreditRegistrationStatusLoader = (logger: Logger) =>
         return completionIds.map(() => error)
       }
 
-      const results = await Promise.all(
-        chunk(completionIds, MAX_IDS_PER_REQUEST).map(async (ids) => {
-          try {
-            const statuses = await fetchChunk(ids)
-            return ids.map((id) => statuses.get(id.toLowerCase()) ?? null)
-          } catch (error) {
-            // An axios error carries the request, including the secret, so log only the status.
-            logger.warn("Credit registration status lookup failed", {
-              ...requestErrorLogFields(error),
-              message: axios.isAxiosError(error)
-                ? undefined
-                : String((error as Error)?.message),
-            })
-            const failure = new Error("courses.mooc.fi could not be asked")
-            return ids.map(() => failure)
-          }
-        }),
-      )
-      return results.flat()
+      const results: Array<CoursesCompletionStatus | null | Error> = []
+      // One at a time, so an unbounded query can't fire many requests at once.
+      for (const ids of chunk(completionIds, MAX_IDS_PER_REQUEST)) {
+        try {
+          const statuses = await fetchChunk(ids)
+          results.push(
+            ...ids.map((id) => statuses.get(id.toLowerCase()) ?? null),
+          )
+        } catch (error) {
+          // An axios error carries the request, including the secret, so log only the status.
+          logger.warn("Credit registration status lookup failed", {
+            ...requestErrorLogFields(error),
+            message: axios.isAxiosError(error)
+              ? undefined
+              : String((error as Error)?.message),
+          })
+          const failure = new Error("courses.mooc.fi could not be asked")
+          results.push(...ids.map(() => failure))
+        }
+      }
+      return results
     },
     // Completions of a page resolve after their own database reads, not all in one tick.
     { batchScheduleFn: (callback) => setTimeout(callback, BATCH_WINDOW_MS) },

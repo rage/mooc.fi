@@ -63,7 +63,9 @@ function CompletionCard({
     ? `HY SID: ${completer.user.student_number}`
     : t("noStudentNumber")
   const completionDate = completionsRegistered.length
-    ? `${t("completionRegistered")}: ${formatDateTime(completer.created_at)}`
+    ? `${t("completionRegistered")}: ${completionsRegistered
+        .map((registration) => formatDateTime(registration.created_at))
+        .join(", ")}`
     : t("completionNotRegistered")
 
   return (
