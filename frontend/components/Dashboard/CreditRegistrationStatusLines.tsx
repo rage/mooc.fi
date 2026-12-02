@@ -10,7 +10,8 @@ import {
   CreditRegistrationStep,
 } from "/graphql/generated"
 
-type CreditRegistrationStatus = NonNullable<
+/** What admins are shown about a completion's credit registration. */
+export type CreditRegistrationStatus = NonNullable<
   CompletionCreditRegistrationStatusFieldsFragment["credit_registration_status"]
 >
 type CodeStatus = CreditRegistrationStatus["codes"][number]

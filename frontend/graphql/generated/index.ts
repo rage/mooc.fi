@@ -117,6 +117,7 @@ export { UpdateStudyModuleDocument } from "./definitions/UpdateStudyModuleDocume
 export { UpdateUserNameDocument } from "./definitions/UpdateUserNameDocument"
 export { UpdateUserOrganizationConsentDocument } from "./definitions/UpdateUserOrganizationConsentDocument"
 export { UpdateUserOrganizationOrganizationalMailDocument } from "./definitions/UpdateUserOrganizationOrganizationalMailDocument"
+export { UserCompletionCreditRegistrationStatusesDocument } from "./definitions/UserCompletionCreditRegistrationStatusesDocument"
 export { UserCoreFieldsFragmentDoc } from "./definitions/UserCoreFieldsFragmentDoc"
 export { UserCourseProgressCoreFieldsFragmentDoc } from "./definitions/UserCourseProgressCoreFieldsFragmentDoc"
 export { UserCourseServiceProgressCoreFieldsFragmentDoc } from "./definitions/UserCourseServiceProgressCoreFieldsFragmentDoc"

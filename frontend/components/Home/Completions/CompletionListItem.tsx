@@ -5,6 +5,9 @@ import DoneIcon from "@mui/icons-material/Done"
 import { Avatar, Button, Paper, PaperProps, Skeleton } from "@mui/material"
 import { styled } from "@mui/material/styles"
 
+import CreditRegistrationStatusLines, {
+  CreditRegistrationStatus,
+} from "/components/Dashboard/CreditRegistrationStatusLines"
 import { CardSubtitle, CardTitle } from "/components/Text/headers"
 import { useTranslator } from "/hooks/useTranslator"
 import ProfileTranslations from "/translations/profile"
@@ -38,6 +41,8 @@ const CertificateButton = dynamic(() => import("../../CertificateButton"), {
 interface CompletionListItemProps {
   completion: CompletionDetailedFieldsFragment
   course: UserOverviewCourseFieldsFragment // actually also UserCourseSummaryCourseFieldsFragment, but they are kind of compatible
+  /** Admins only; leave out on the student's own pages. */
+  creditRegistrationStatus?: CreditRegistrationStatus | null
 }
 
 const ListItemContainer = styled(Paper)`
@@ -65,6 +70,12 @@ const Row = styled("div")`
 const Column = styled("div")`
   display: flex;
   flex-direction: column;
+`
+
+const CreditRegistrationStatusLinesStyled = styled(
+  CreditRegistrationStatusLines,
+)`
+  margin-top: 0.5rem;
 `
 
 const ListItemTitle = styled(CardTitle)`
@@ -165,6 +176,7 @@ const CompletionFacts = ({
 export const CompletionListItem = ({
   completion,
   course,
+  creditRegistrationStatus,
   ...paperProps
 }: CompletionListItemProps & PaperProps) => {
   const isRegistered = (completion?.completions_registered ?? []).length > 0
@@ -199,6 +211,11 @@ export const CompletionListItem = ({
                 </Column>
                 <Column>
                   <CompletionFacts completion={completion} />
+                  {creditRegistrationStatus && (
+                    <CreditRegistrationStatusLinesStyled
+                      status={creditRegistrationStatus}
+                    />
+                  )}
                 </Column>
               </Row>
             </Column>

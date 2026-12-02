@@ -664,6 +664,13 @@ export type UserOverviewQueryVariables = Exact<{
 
 export type UserOverviewQuery = { __typename: 'Query', user: { __typename: 'User', administrator: boolean, research_consent: boolean | null, id: string, upstream_id: number, first_name: string | null, last_name: string | null, full_name: string | null, username: string, email: string, student_number: string | null, real_student_number: string | null, created_at: any, updated_at: any, completions: Array<{ __typename: 'Completion', credit_registration_justification: string | null, credit_registration_identification_answer: string | null, id: string, course_id: string | null, user_id: string | null, email: string, student_number: string | null, completion_language: string | null, completion_link: string | null, completion_date: any, tier: number | null, grade: string | null, eligible_for_ects: boolean | null, project_completion: boolean, registered: boolean, created_at: any, updated_at: any, course: { __typename: 'Course', credit_registration_delegated_at: any, has_certificate: boolean | null, link: string | null, name: string, ects: string | null, language: string | null, created_at: any, updated_at: any, id: string, slug: string, photo: { __typename: 'Image', id: string, name: string | null, original: string, original_mimetype: string, compressed: string | null, compressed_mimetype: string | null, uncompressed: string, uncompressed_mimetype: string, created_at: any, updated_at: any } | null } | null, completions_registered: Array<{ __typename: 'CompletionRegistered', id: string, completion_id: string | null, organization_id: string | null, created_at: any, updated_at: any, organization: { __typename: 'Organization', id: string, slug: string, name: string } | null }>, certificate_availability: { __typename: 'CertificateAvailability', completed_course: boolean | null, existing_certificate: string | null, honors: boolean | null, service_unavailable: boolean } | null }> | null } | null };
 
+export type UserCompletionCreditRegistrationStatusesQueryVariables = Exact<{
+  upstream_id: number;
+}>;
+
+
+export type UserCompletionCreditRegistrationStatusesQuery = { __typename: 'Query', user: { __typename: 'User', id: string, completions: Array<{ __typename: 'Completion', id: string, credit_registration_status: { __typename: 'CreditRegistrationStatus', handled_by: Types.CreditRegistrationHandler, lookup_failed: boolean, not_started: boolean, opened_at: any, codes: Array<{ __typename: 'CreditRegistrationCodeStatus', course_code: string, step: Types.CreditRegistrationStep | null, waits_for_course_code: string | null, url: string | null }> } | null }> | null } | null };
+
 export type CurrentUserProgressesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
