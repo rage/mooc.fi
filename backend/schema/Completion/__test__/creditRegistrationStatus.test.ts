@@ -1,6 +1,8 @@
 import { gql } from "graphql-request"
 import nock from "nock"
 
+import { createLoaders } from "../../../loaders/createLoaders"
+import { getCreditRegistrationStatus } from "../../../services/creditRegistrationStatuses"
 import {
   FAKE_ADMIN_USER_AUTHORIZATION_HEADERS,
   FAKE_NORMAL_USER_AUTHORIZATION_HEADERS,
@@ -264,6 +266,37 @@ describe("Completion.credit_registration_status", () => {
       true,
     )
     expect(lookup.isDone()).toBe(false)
+  })
+
+  it("reads the cutoff from the course that handles the completions", async () => {
+    const handlerId = "00000000-0000-0000-0000-000000000902"
+    await ctx.prisma.course.create({
+      data: {
+        id: handlerId,
+        name: "delegated handler",
+        slug: "delegated-handler",
+        start_date: new Date("2026-01-01T00:00:00.000Z"),
+        teacher_in_charge_email: "t@mail.com",
+        teacher_in_charge_name: "foo",
+        credit_registration_delegated_at: CUTOFF,
+      },
+    })
+    await ctx.prisma.course.update({
+      where: { id: COURSE_ID },
+      data: {
+        credit_registration_delegated_at: null,
+        completions_handled_by: { connect: { id: handlerId } },
+      },
+    })
+    const completion = await ctx.prisma.completion.findUniqueOrThrow({
+      where: { id: BEFORE_CUTOFF_ID },
+    })
+
+    const status = await getCreditRegistrationStatus(completion, {
+      loaders: createLoaders(ctx.prisma),
+    })
+
+    expect(status).toEqual(delegatedStatus({ handled_by: "MOOC_FI" }))
   })
 
   it("never reports not started beside a mooc.fi registration", async () => {

@@ -216,7 +216,11 @@ export const getCreditRegistrationStatus = async (
     ctx.loaders.course.load(completion.course_id),
     ctx.loaders.completionRegistrations.load(completion.id),
   ])
-  const cutoff = course?.credit_registration_delegated_at
+  // A completion can sit on a course that hands its completions on; the handler holds the cutoff.
+  const handler = course?.completions_handled_by_id
+    ? await ctx.loaders.course.load(course.completions_handled_by_id)
+    : course
+  const cutoff = handler?.credit_registration_delegated_at
   if (!cutoff) {
     return null
   }
