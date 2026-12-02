@@ -1,5 +1,7 @@
 import { booleanArg, objectType } from "nexus"
 
+import { isAdmin } from "../../accessControl"
+import { COURSES_BASE_URL } from "../../config"
 import { BAIParentCourse, BAITierCourses } from "../../config/courseConfig"
 import { UserCourseProgress } from "../../generated/prisma"
 import { GraphQLForbiddenError } from "../../lib/errors"
@@ -8,6 +10,15 @@ import {
   checkCertificateForUser,
   getCachedCertificateAvailability,
 } from "../../services/certificates"
+import { isCompletedBeforeCutoff } from "../../util/completedBeforeCutoff"
+
+const registrationUrl = (creditRegistrationId: string | null) =>
+  creditRegistrationId
+    ? new URL(
+        `/manage/credit-registration/registrations/${creditRegistrationId}`,
+        COURSES_BASE_URL,
+      ).href
+    : null
 
 export const Completion = objectType({
   name: "Completion",
@@ -170,6 +181,66 @@ export const Completion = objectType({
         return certificate_availability
           ? { ...certificate_availability, service_unavailable: false }
           : { service_unavailable: true }
+      },
+    })
+
+    t.field("credit_registration_status", {
+      type: "CreditRegistrationStatus",
+      description:
+        "Admins only. Asks courses.mooc.fi; null when it could not be asked or does not register this completion: not eligible, dated before the course's cutoff, or a course without one.",
+      authorize: isAdmin,
+      resolve: async (completion, _, ctx) => {
+        if (!completion.eligible_for_ects || !completion.course_id) {
+          return null
+        }
+        const course = await ctx.prisma.course.findUnique({
+          where: { id: completion.course_id },
+        })
+        const cutoff = course?.credit_registration_delegated_at
+        if (!cutoff || isCompletedBeforeCutoff(completion, cutoff)) {
+          return null
+        }
+
+        const registrations =
+          (await ctx.prisma.completion
+            .findUnique({ where: { id: completion.id } })
+            .completions_registered()) ?? []
+        // Registered without a code means registered as a whole, so courses.mooc.fi has nothing to add.
+        if (registrations.some((registration) => !registration.course_code)) {
+          return { started: false, opened_at: null, codes: [] }
+        }
+
+        let status
+        try {
+          status = await ctx.loaders.creditRegistrationStatus.load(
+            completion.id,
+          )
+        } catch {
+          return null
+        }
+        if (!status) {
+          return { started: false, opened_at: null, codes: [] }
+        }
+
+        const registeredCodes = new Set(
+          registrations.map((registration) =>
+            registration.course_code!.toLowerCase(),
+          ),
+        )
+        return {
+          started: true,
+          opened_at: status.opened_at,
+          codes: status.codes
+            .filter(
+              (code) => !registeredCodes.has(code.course_code.toLowerCase()),
+            )
+            .map((code) => ({
+              course_code: code.course_code,
+              step: code.step,
+              waits_for_course_code: code.waits_for_course_code,
+              url: registrationUrl(code.credit_registration_id),
+            })),
+        }
       },
     })
   },

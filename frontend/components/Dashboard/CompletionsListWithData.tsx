@@ -3,10 +3,11 @@ import { List } from "@mui/material"
 import CompletionCard from "./CompletionCard"
 import CompletionPaginator from "./CompletionPaginator"
 
-import { CompletionsQueryNodeFieldsFragment } from "/graphql/generated"
+import { CompletionsQueryConnectionFieldsFragment } from "/graphql/generated"
 
 interface CompletionsListWithDataProps {
-  completions: CompletionsQueryNodeFieldsFragment[]
+  completions: CompletionsQueryConnectionFieldsFragment["edges"][number]["node"][]
+  showCreditRegistrationStatus: boolean
   onLoadMore: () => void
   onGoBack: () => void
   hasPrevious: boolean
@@ -14,12 +15,23 @@ interface CompletionsListWithDataProps {
 }
 
 const CompletionsListWithData = (props: CompletionsListWithDataProps) => {
-  const { completions, onLoadMore, onGoBack, hasPrevious, hasNext } = props
+  const {
+    completions,
+    showCreditRegistrationStatus,
+    onLoadMore,
+    onGoBack,
+    hasPrevious,
+    hasNext,
+  } = props
   return (
     <>
       <List>
         {completions.map((completer) => (
-          <CompletionCard completer={completer} key={completer.id} />
+          <CompletionCard
+            completer={completer}
+            showCreditRegistrationStatus={showCreditRegistrationStatus}
+            key={completer.id}
+          />
         ))}
       </List>
       <CompletionPaginator

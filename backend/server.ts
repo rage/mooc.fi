@@ -99,7 +99,7 @@ const addExpressMiddleware = async (
     GRAPHQL_ENDPOINT_PATH,
     expressMiddleware(apolloServer, {
       context: async (ctx: ExpressContextFunctionArgument) => {
-        const loaders = createLoaders(prisma)
+        const loaders = createLoaders(prisma, logger)
         return {
           ...ctx,
           locale: ctx.req?.headers?.["accept-language"],
@@ -180,7 +180,7 @@ const server = async (serverContext: ServerContext) => {
         validate(wsSchema, document, [...specifiedRules, queryLimitsRule]),
       context: (ctx) => {
         const { prisma, logger, knex, extraContext } = serverContext
-        const loaders = createLoaders(prisma)
+        const loaders = createLoaders(prisma, logger)
 
         return {
           ...ctx,

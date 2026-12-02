@@ -56,4 +56,28 @@ export default {
   yes: "Yes",
   no: "No",
   rawView: "Raw view",
+  creditRegistrationThroughCourses:
+    "Credits are registered through courses.mooc.fi.",
+  creditRegistrationThroughMoocFi: "Credits are registered through mooc.fi.",
+  creditRegistrationNotStarted:
+    "The student has not started the credit registration. It does not start until the student goes to their profile on mooc.fi and presses “Register completion” for this course.",
+  creditRegistrationLookupFailed: "Could not check courses.mooc.fi right now.",
+  creditRegistrationOpenOnCourses: "Open on courses.mooc.fi",
+  creditRegistrationWaitsFor: "Waits until {{code}} is registered.",
+  creditRegistrationWaitingForStudentNumber:
+    "Opened {{date}}. Waiting for the student to add their student number.",
+  creditRegistrationLookingForEnrolment:
+    "Looking for the student's enrolment in Sisu.",
+  creditRegistrationWaitingForEnrolment:
+    "Waiting for the student to enrol in the course in Sisu.",
+  creditRegistrationSending: "Being sent to Sisu.",
+  creditRegistrationSent: "Sent to Sisu. Waiting for Sisu to confirm.",
+  creditRegistrationRegistered: "Registered in Sisu.",
+  creditRegistrationAlreadyInSisu:
+    "Not registered again: Sisu already has these credits.",
+  creditRegistrationBetterGradeInSisu:
+    "Not registered again: Sisu already has a better grade.",
+  creditRegistrationWaitingForSupport: "Waiting for courses.mooc.fi support.",
+  creditRegistrationNotRegistering:
+    "courses.mooc.fi will not register these credits.",
 } as const

@@ -292,7 +292,7 @@ export class PublicController extends Controller {
 
     return enrichCourses(
       filterCoursesWithTranslations(courses, language),
-      createLoaders(this.ctx.prisma),
+      createLoaders(this.ctx.prisma, this.ctx.logger),
       language,
     )
   }

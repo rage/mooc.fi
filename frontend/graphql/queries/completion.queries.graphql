@@ -3,6 +3,7 @@ query PaginatedCompletions(
   $cursor: String
   $completionLanguage: String
   $search: String
+  $includeCreditRegistrationStatus: Boolean = false
 ) {
   completionsPaginated(
     course: $course
@@ -20,6 +21,7 @@ query PaginatedCompletionsPreviousPage(
   $cursor: String
   $completionLanguage: String
   $search: String
+  $includeCreditRegistrationStatus: Boolean = false
 ) {
   completionsPaginated(
     course: $course

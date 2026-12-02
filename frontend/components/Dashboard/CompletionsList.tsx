@@ -6,6 +6,7 @@ import { CircularProgress } from "@mui/material"
 import CompletionsListWithData from "./CompletionsListWithData"
 import ModifiableErrorMessage from "/components/ModifiableErrorMessage"
 import CourseLanguageContext from "/contexts/CourseLanguageContext"
+import { useLoginStateContext } from "/contexts/LoginStateContext"
 import { useQueryParameter } from "/hooks/useQueryParameter"
 
 import {
@@ -29,6 +30,8 @@ const undefinedIfEmpty = (value?: string) => (value !== "" ? value : undefined)
 const CompletionsList = ({ search }: CompletionsListProps) => {
   const completionLanguage = useContext(CourseLanguageContext)
   const course = useQueryParameter("slug")
+  // Course owners also use this list, but the status is for admins only.
+  const { admin } = useLoginStateContext()
 
   const [queryDetails, setQueryDetails] = useState<QueryDetails>({
     start: null,
@@ -48,6 +51,7 @@ const CompletionsList = ({ search }: CompletionsListProps) => {
     course,
     completionLanguage: undefinedIfEmpty(completionLanguage),
     search: undefinedIfEmpty(search),
+    includeCreditRegistrationStatus: admin,
   }
 
   const { data, loading, error } = useQuery(query, {
@@ -84,6 +88,7 @@ const CompletionsList = ({ search }: CompletionsListProps) => {
   return (
     <CompletionsListWithData
       completions={completions}
+      showCreditRegistrationStatus={admin}
       onLoadMore={() =>
         setQueryDetails({
           start: endCursor,

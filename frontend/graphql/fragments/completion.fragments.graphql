@@ -47,6 +47,7 @@ fragment CompletionsQueryNodeFields on Completion {
   }
   course {
     ...CourseCoreFields
+    credit_registration_delegated_at
   }
   completions_registered {
     id
@@ -67,6 +68,22 @@ fragment CompletionsQueryConnectionFields on QueryCompletionsPaginated_type_Conn
   edges {
     node {
       ...CompletionsQueryNodeFields
+      ...CompletionCreditRegistrationStatusFields
+        @include(if: $includeCreditRegistrationStatus)
+    }
+  }
+}
+
+# Admins only: the backend refuses credit_registration_status to anyone else.
+fragment CompletionCreditRegistrationStatusFields on Completion {
+  credit_registration_status {
+    started
+    opened_at
+    codes {
+      course_code
+      step
+      waits_for_course_code
+      url
     }
   }
 }

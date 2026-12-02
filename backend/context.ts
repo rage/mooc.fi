@@ -35,6 +35,7 @@ import { TagTypesKey } from "./loaders/tagTypesLoader"
 import { UserCourseProgressKey } from "./loaders/userCourseProgressLoader"
 import { UserCourseServiceProgressesKey } from "./loaders/userCourseServiceProgressesLoader"
 import { ExtendedPrismaClient } from "./prisma"
+import { CoursesCompletionStatus } from "./services/creditRegistrationStatuses"
 import TmcClient from "./services/tmc"
 
 export interface BaseContext {
@@ -84,6 +85,7 @@ export interface Context extends BaseContext {
       UserCourseServiceProgress[],
       string
     >
+    creditRegistrationStatus: DataLoader<string, CoursesCompletionStatus | null>
   }
 }
 

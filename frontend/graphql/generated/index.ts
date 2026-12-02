@@ -6,6 +6,7 @@ export { AddUserOrganizationDocument } from "./definitions/AddUserOrganizationDo
 export { CertificateAvailabilityFieldsFragmentDoc } from "./definitions/CertificateAvailabilityFieldsFragmentDoc"
 export { CompletionCoreFieldsFragmentDoc } from "./definitions/CompletionCoreFieldsFragmentDoc"
 export { CompletionCourseFieldsFragmentDoc } from "./definitions/CompletionCourseFieldsFragmentDoc"
+export { CompletionCreditRegistrationStatusFieldsFragmentDoc } from "./definitions/CompletionCreditRegistrationStatusFieldsFragmentDoc"
 export { CompletionDetailedFieldsFragmentDoc } from "./definitions/CompletionDetailedFieldsFragmentDoc"
 export { CompletionDetailedFieldsWithCourseFragmentDoc } from "./definitions/CompletionDetailedFieldsWithCourseFragmentDoc"
 export { CompletionRegisteredCoreFieldsFragmentDoc } from "./definitions/CompletionRegisteredCoreFieldsFragmentDoc"

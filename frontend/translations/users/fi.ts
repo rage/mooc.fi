@@ -56,4 +56,30 @@ export default {
   yes: "Kyllä",
   no: "Ei",
   rawView: "Raaka näkymä",
+  creditRegistrationThroughCourses:
+    "Opintopisteet rekisteröidään courses.mooc.fi:n kautta.",
+  creditRegistrationThroughMoocFi:
+    "Opintopisteet rekisteröidään mooc.fi:n kautta.",
+  creditRegistrationNotStarted:
+    "Opiskelija ei ole aloittanut opintopisteiden rekisteröintiä. Rekisteröinti alkaa vasta, kun opiskelija menee profiiliinsa mooc.fi:ssä ja painaa tämän kurssin kohdalla ”Rekisteröi suoritus”.",
+  creditRegistrationLookupFailed:
+    "Tilannetta ei voitu juuri nyt tarkistaa courses.mooc.fi:stä.",
+  creditRegistrationOpenOnCourses: "Avaa courses.mooc.fi:ssä",
+  creditRegistrationWaitsFor: "Odottaa, että {{code}} on rekisteröity.",
+  creditRegistrationWaitingForStudentNumber:
+    "Avattu {{date}}. Odottaa, että opiskelija lisää opiskelijanumeronsa.",
+  creditRegistrationLookingForEnrolment:
+    "Opiskelijan ilmoittautumista etsitään Sisusta.",
+  creditRegistrationWaitingForEnrolment:
+    "Odottaa, että opiskelija ilmoittautuu kurssille Sisussa.",
+  creditRegistrationSending: "Lähetetään Sisuun.",
+  creditRegistrationSent: "Lähetetty Sisuun. Odottaa Sisun vahvistusta.",
+  creditRegistrationRegistered: "Rekisteröity Sisuun.",
+  creditRegistrationAlreadyInSisu:
+    "Ei rekisteröidä uudelleen, koska opintopisteet ovat jo Sisussa.",
+  creditRegistrationBetterGradeInSisu:
+    "Ei rekisteröidä uudelleen, koska Sisussa on jo parempi arvosana.",
+  creditRegistrationWaitingForSupport: "Odottaa courses.mooc.fi:n tukea.",
+  creditRegistrationNotRegistering:
+    "courses.mooc.fi ei rekisteröi näitä opintopisteitä.",
 } as const
