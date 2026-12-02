@@ -2,7 +2,7 @@ import { Prisma } from "../generated/prisma"
 
 /**
  * Completions dated before a credit registration cutoff; falls back to `created_at` when there is
- * no `completion_date`. Keep both forms in sync. `created_at` is a UTC timestamp without time zone.
+ * no `completion_date`. Keep all forms in sync. `created_at` is a UTC timestamp without time zone.
  */
 export const completedBeforeCutoffWhere = (
   cutoff: Date,
@@ -21,3 +21,9 @@ export const COMPLETED_BEFORE_HANDLER_CUTOFF_SQL = `(
     AND completion.created_at < handler_course.credit_registration_delegated_at AT TIME ZONE 'UTC'
   )
 )`
+
+/** In-memory form of {@link completedBeforeCutoffWhere} for one completion. */
+export const isCompletedBeforeCutoff = (
+  completion: { completion_date: Date | null; created_at: Date },
+  cutoff: Date,
+) => (completion.completion_date ?? completion.created_at) < cutoff

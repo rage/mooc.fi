@@ -10,11 +10,12 @@ import {
 } from "@mui/material"
 import { styled } from "@mui/material/styles"
 
+import CreditRegistrationStatusLines from "/components/Dashboard/CreditRegistrationStatusLines"
 import { useTranslator } from "/hooks/useTranslator"
 import CoursesTranslations from "/translations/courses"
 import { formatDateTime } from "/util/dataFormatFunctions"
 
-import { CompletionsQueryNodeFieldsFragment } from "/graphql/generated"
+import { CompletionsQueryConnectionFieldsFragment } from "/graphql/generated"
 
 const LanguageNameKeys = {
   en_US: "languageEnglish",
@@ -34,8 +35,18 @@ const CompletionInfoText = styled(Typography)`
   display: block;
 ` as typeof Typography
 
+const CreditRegistrationStatusLinesStyled = styled(
+  CreditRegistrationStatusLines,
+)`
+  margin-top: 0.25rem;
+`
+
+/** A completion as the course completions list loads it. */
+export type CompletionsListCompletion =
+  CompletionsQueryConnectionFieldsFragment["edges"][number]["node"]
+
 interface CompletionCardProps {
-  completer: CompletionsQueryNodeFieldsFragment
+  completer: CompletionsListCompletion
 }
 
 function CompletionCard({ completer }: CompletionCardProps) {
@@ -52,7 +63,9 @@ function CompletionCard({ completer }: CompletionCardProps) {
     ? `HY SID: ${completer.user.student_number}`
     : t("noStudentNumber")
   const completionDate = completionsRegistered.length
-    ? `${t("completionRegistered")}: ${formatDateTime(completer.created_at)}`
+    ? `${t("completionRegistered")}: ${completionsRegistered
+        .map((registration) => formatDateTime(registration.created_at))
+        .join(", ")}`
     : t("completionNotRegistered")
 
   return (
@@ -82,6 +95,11 @@ function CompletionCard({ completer }: CompletionCardProps) {
               <CompletionInfoText component="span">
                 {completionDate}
               </CompletionInfoText>
+              {completer.credit_registration_status && (
+                <CreditRegistrationStatusLinesStyled
+                  status={completer.credit_registration_status}
+                />
+              )}
             </>
           }
         />

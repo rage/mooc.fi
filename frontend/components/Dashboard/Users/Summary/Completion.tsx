@@ -18,18 +18,19 @@ import {
   useCollapseContextCourse,
 } from "./contexts/CollapseContext"
 import CollapseButton from "/components/Buttons/CollapseButton"
+import CreditRegistrationStatusLines from "/components/Dashboard/CreditRegistrationStatusLines"
 import { CompletionListItem } from "/components/Home/Completions"
 import { useTranslator } from "/hooks/useTranslator"
 import ProfileTranslations from "/translations/profile"
 import { formatDateTime } from "/util/dataFormatFunctions"
 
 import {
-  CompletionDetailedFieldsFragment,
+  UserCourseSummaryCoreFieldsFragment,
   UserCourseSummaryCourseFieldsFragment,
 } from "/graphql/generated"
 
 interface CompletionProps {
-  completion?: CompletionDetailedFieldsFragment | null
+  completion?: UserCourseSummaryCoreFieldsFragment["completion"]
   course: UserCourseSummaryCourseFieldsFragment
 }
 
@@ -48,6 +49,13 @@ const CollapseTableRow = styled(TableRow)`
 const CollapseTableCell = styled(TableCell)`
   padding-top: 0;
   padding-bottom: 0;
+`
+
+const CreditRegistrationStatusRow = styled(TableRow)`
+  & > td {
+    border-bottom: unset;
+    padding: 0 0 0.5rem 0;
+  }
 `
 
 const CompletionListItemStyled = styled(CompletionListItem)`
@@ -113,6 +121,15 @@ function Completion({ completion, course }: CompletionProps) {
           />
         </TableCell>
       </CollapseTableRow>
+      {completion.credit_registration_status && (
+        <CreditRegistrationStatusRow>
+          <TableCell colSpan={3}>
+            <CreditRegistrationStatusLines
+              status={completion.credit_registration_status}
+            />
+          </TableCell>
+        </CreditRegistrationStatusRow>
+      )}
       <CollapseTableRow>
         <CollapseTableCell colSpan={3}>
           <Collapse in={isOpen} mountOnEnter unmountOnExit>

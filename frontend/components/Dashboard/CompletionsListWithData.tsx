@@ -1,12 +1,10 @@
 import { List } from "@mui/material"
 
-import CompletionCard from "./CompletionCard"
+import CompletionCard, { CompletionsListCompletion } from "./CompletionCard"
 import CompletionPaginator from "./CompletionPaginator"
 
-import { CompletionsQueryNodeFieldsFragment } from "/graphql/generated"
-
 interface CompletionsListWithDataProps {
-  completions: CompletionsQueryNodeFieldsFragment[]
+  completions: CompletionsListCompletion[]
   onLoadMore: () => void
   onGoBack: () => void
   hasPrevious: boolean

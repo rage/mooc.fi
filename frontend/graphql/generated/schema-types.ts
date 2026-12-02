@@ -5,7 +5,7 @@
 import { FieldPolicy, FieldReadFunction, TypePolicies, TypePolicy } from '@apollo/client/cache';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
-// Generated on 2026-11-25T13:30:34+02:00
+// Generated on 2026-12-02T16:14:40+02:00
 
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
@@ -165,6 +165,8 @@ export type Completion = {
   created_at: Scalars['DateTime']['output'];
   credit_registration_identification_answer: Maybe<Scalars['String']['output']>;
   credit_registration_justification: Maybe<Scalars['String']['output']>;
+  /** Admins only. Null when the completion is not eligible for credits or its course hands nothing to courses.mooc.fi. */
+  credit_registration_status: Maybe<CreditRegistrationStatus>;
   eligible_for_ects: Maybe<Scalars['Boolean']['output']>;
   email: Scalars['String']['output'];
   grade: Maybe<Scalars['String']['output']>;
@@ -234,6 +236,11 @@ export type CompletionRegistered = {
   user_id: Maybe<Scalars['String']['output']>;
 };
 
+export type CompletionRegisteredCompletion_idCourse_codeCompoundUniqueInput = {
+  completion_id: Scalars['String']['input'];
+  course_code: Scalars['String']['input'];
+};
+
 export type CompletionRegisteredListRelationFilter = {
   every?: InputMaybe<CompletionRegisteredWhereInput>;
   none?: InputMaybe<CompletionRegisteredWhereInput>;
@@ -270,6 +277,7 @@ export type CompletionRegisteredWhereUniqueInput = {
   OR?: InputMaybe<Array<CompletionRegisteredWhereInput>>;
   completion?: InputMaybe<CompletionWhereInput>;
   completion_id?: InputMaybe<UuidNullableFilter>;
+  completion_id_course_code?: InputMaybe<CompletionRegisteredCompletion_idCourse_codeCompoundUniqueInput>;
   course?: InputMaybe<CourseWhereInput>;
   course_code?: InputMaybe<StringNullableFilter>;
   course_id?: InputMaybe<UuidNullableFilter>;
@@ -1211,6 +1219,58 @@ export type CourseWhereUniqueInput = {
   user_course_settings?: InputMaybe<UserCourseSettingListRelationFilter>;
   user_course_settings_visibilities?: InputMaybe<UserCourseSettingsVisibilityListRelationFilter>;
 };
+
+/** Where courses.mooc.fi is with one Sisu course code of a completion. */
+export type CreditRegistrationCodeStatus = {
+  __typename: 'CreditRegistrationCodeStatus';
+  course_code: Scalars['String']['output'];
+  /** Null when courses.mooc.fi reports a step mooc.fi doesn't know. */
+  step: Maybe<CreditRegistrationStep>;
+  /** courses.mooc.fi's admin page of the registration; null until it has one. */
+  url: Maybe<Scalars['String']['output']>;
+  /** The code that must be registered first; set only while this one waits for it, whatever `step` says. */
+  waits_for_course_code: Maybe<Scalars['String']['output']>;
+};
+
+/** Who registers a completion's credits. */
+export enum CreditRegistrationHandler {
+  COURSES_MOOC_FI = 'COURSES_MOOC_FI',
+  MOOC_FI = 'MOOC_FI'
+}
+
+/** Who registers a completion's credits and, for courses.mooc.fi, how far it has got. */
+export type CreditRegistrationStatus = {
+  __typename: 'CreditRegistrationStatus';
+  /** Lowest tier first. Leaves out codes already registered on mooc.fi. */
+  codes: Array<CreditRegistrationCodeStatus>;
+  handled_by: CreditRegistrationHandler;
+  /** courses.mooc.fi could not be asked right now. */
+  lookup_failed: Scalars['Boolean']['output'];
+  /** The student has not started the registration on courses.mooc.fi. */
+  not_started: Scalars['Boolean']['output'];
+  /** When the student first opened the registration. */
+  opened_at: Maybe<Scalars['DateTime']['output']>;
+};
+
+/** A step on courses.mooc.fi's credit registration timeline. */
+export enum CreditRegistrationStep {
+  already_in_sisu = 'already_in_sisu',
+  answer_unclear = 'answer_unclear',
+  better_grade_in_sisu = 'better_grade_in_sisu',
+  course_not_registrable_yet = 'course_not_registrable_yet',
+  held_for_course_code = 'held_for_course_code',
+  looking_for_enrolment = 'looking_for_enrolment',
+  needs_a_person = 'needs_a_person',
+  no_longer_registrable = 'no_longer_registrable',
+  not_registering = 'not_registering',
+  recorded_wrongly = 'recorded_wrongly',
+  registered = 'registered',
+  sending = 'sending',
+  waiting_for_assessment_item = 'waiting_for_assessment_item',
+  waiting_for_course_unit = 'waiting_for_course_unit',
+  waiting_for_enrolment = 'waiting_for_enrolment',
+  waiting_for_student_number = 'waiting_for_student_number'
+}
 
 export type DateTimeFilter = {
   equals?: InputMaybe<Scalars['DateTime']['input']>;
@@ -4944,7 +5004,7 @@ export type CertificateAvailabilityFieldPolicy = {
 	honors?: FieldPolicy<any> | FieldReadFunction<any>,
 	service_unavailable?: FieldPolicy<any> | FieldReadFunction<any>
 };
-export type CompletionKeySpecifier = ('certificate_availability' | 'certificate_id' | 'completion_date' | 'completion_language' | 'completion_link' | 'completion_registration_attempt_date' | 'completions_registered' | 'course' | 'course_id' | 'created_at' | 'credit_registration_identification_answer' | 'credit_registration_justification' | 'eligible_for_ects' | 'email' | 'grade' | 'id' | 'project_completion' | 'registered' | 'student_number' | 'tier' | 'updated_at' | 'user' | 'user_id' | 'user_upstream_id' | CompletionKeySpecifier)[];
+export type CompletionKeySpecifier = ('certificate_availability' | 'certificate_id' | 'completion_date' | 'completion_language' | 'completion_link' | 'completion_registration_attempt_date' | 'completions_registered' | 'course' | 'course_id' | 'created_at' | 'credit_registration_identification_answer' | 'credit_registration_justification' | 'credit_registration_status' | 'eligible_for_ects' | 'email' | 'grade' | 'id' | 'project_completion' | 'registered' | 'student_number' | 'tier' | 'updated_at' | 'user' | 'user_id' | 'user_upstream_id' | CompletionKeySpecifier)[];
 export type CompletionFieldPolicy = {
 	certificate_availability?: FieldPolicy<any> | FieldReadFunction<any>,
 	certificate_id?: FieldPolicy<any> | FieldReadFunction<any>,
@@ -4958,6 +5018,7 @@ export type CompletionFieldPolicy = {
 	created_at?: FieldPolicy<any> | FieldReadFunction<any>,
 	credit_registration_identification_answer?: FieldPolicy<any> | FieldReadFunction<any>,
 	credit_registration_justification?: FieldPolicy<any> | FieldReadFunction<any>,
+	credit_registration_status?: FieldPolicy<any> | FieldReadFunction<any>,
 	eligible_for_ects?: FieldPolicy<any> | FieldReadFunction<any>,
 	email?: FieldPolicy<any> | FieldReadFunction<any>,
 	grade?: FieldPolicy<any> | FieldReadFunction<any>,
@@ -5124,6 +5185,21 @@ export type CourseVariantFieldPolicy = {
 	id?: FieldPolicy<any> | FieldReadFunction<any>,
 	slug?: FieldPolicy<any> | FieldReadFunction<any>,
 	updated_at?: FieldPolicy<any> | FieldReadFunction<any>
+};
+export type CreditRegistrationCodeStatusKeySpecifier = ('course_code' | 'step' | 'url' | 'waits_for_course_code' | CreditRegistrationCodeStatusKeySpecifier)[];
+export type CreditRegistrationCodeStatusFieldPolicy = {
+	course_code?: FieldPolicy<any> | FieldReadFunction<any>,
+	step?: FieldPolicy<any> | FieldReadFunction<any>,
+	url?: FieldPolicy<any> | FieldReadFunction<any>,
+	waits_for_course_code?: FieldPolicy<any> | FieldReadFunction<any>
+};
+export type CreditRegistrationStatusKeySpecifier = ('codes' | 'handled_by' | 'lookup_failed' | 'not_started' | 'opened_at' | CreditRegistrationStatusKeySpecifier)[];
+export type CreditRegistrationStatusFieldPolicy = {
+	codes?: FieldPolicy<any> | FieldReadFunction<any>,
+	handled_by?: FieldPolicy<any> | FieldReadFunction<any>,
+	lookup_failed?: FieldPolicy<any> | FieldReadFunction<any>,
+	not_started?: FieldPolicy<any> | FieldReadFunction<any>,
+	opened_at?: FieldPolicy<any> | FieldReadFunction<any>
 };
 export type EmailDeliveryKeySpecifier = ('created_at' | 'email' | 'email_template' | 'email_template_id' | 'error' | 'error_message' | 'id' | 'organization' | 'organization_id' | 'sent' | 'updated_at' | 'user' | 'user_id' | 'user_organization_join_confirmation' | EmailDeliveryKeySpecifier)[];
 export type EmailDeliveryFieldPolicy = {
@@ -5860,6 +5936,14 @@ export type StrictTypedTypePolicies = {
 	CourseVariant?: Omit<TypePolicy, "fields" | "keyFields"> & {
 		keyFields?: false | CourseVariantKeySpecifier | (() => undefined | CourseVariantKeySpecifier),
 		fields?: CourseVariantFieldPolicy,
+	},
+	CreditRegistrationCodeStatus?: Omit<TypePolicy, "fields" | "keyFields"> & {
+		keyFields?: false | CreditRegistrationCodeStatusKeySpecifier | (() => undefined | CreditRegistrationCodeStatusKeySpecifier),
+		fields?: CreditRegistrationCodeStatusFieldPolicy,
+	},
+	CreditRegistrationStatus?: Omit<TypePolicy, "fields" | "keyFields"> & {
+		keyFields?: false | CreditRegistrationStatusKeySpecifier | (() => undefined | CreditRegistrationStatusKeySpecifier),
+		fields?: CreditRegistrationStatusFieldPolicy,
 	},
 	EmailDelivery?: Omit<TypePolicy, "fields" | "keyFields"> & {
 		keyFields?: false | EmailDeliveryKeySpecifier | (() => undefined | EmailDeliveryKeySpecifier),

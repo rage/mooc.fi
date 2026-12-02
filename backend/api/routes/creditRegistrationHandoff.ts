@@ -1,11 +1,15 @@
 import axios from "axios"
 import { Request, Response } from "express"
 
-import { COURSES_BASE_URL, COURSES_HANDOFF_SECRET } from "../../config"
+import { COURSES_BASE_URL } from "../../config"
 import {
   createRateLimiter,
   refuseRateLimited,
 } from "../../middlewares/rateLimit"
+import {
+  isCoursesMoocFiConfigured,
+  postToCoursesMoocFi,
+} from "../../services/coursesMoocFi"
 import { Controller } from "../types"
 import { readBearerToken } from "../utils"
 
@@ -49,7 +53,7 @@ export class CreditRegistrationHandoffController extends Controller {
   ) => {
     const { logger } = this.ctx
 
-    if (!COURSES_BASE_URL || !COURSES_HANDOFF_SECRET) {
+    if (!isCoursesMoocFiConfigured()) {
       return res.status(503).json({
         type: "not_configured",
         message: "Credit registration handoff is not configured",
@@ -79,8 +83,8 @@ export class CreditRegistrationHandoffController extends Controller {
     const tmcAccessToken = readBearerToken(req)
 
     try {
-      const response = await axios.post<{ redirect_url?: unknown }>(
-        new URL(MINT_PATH, COURSES_BASE_URL).href,
+      const response = await postToCoursesMoocFi<{ redirect_url?: unknown }>(
+        MINT_PATH,
         {
           tmc_access_token: tmcAccessToken,
           moocfi_course_id: handlerCourse.id,
@@ -88,11 +92,7 @@ export class CreditRegistrationHandoffController extends Controller {
           client_ip: req.ip,
           ui_language: req.body?.ui_language === "fi" ? "fi" : "en",
         },
-        {
-          headers: { Authorization: `Bearer ${COURSES_HANDOFF_SECRET}` },
-          timeout: MINT_TIMEOUT_MS,
-          maxRedirects: 0,
-        },
+        { timeoutMs: MINT_TIMEOUT_MS },
       )
       const { redirect_url } = response.data
 

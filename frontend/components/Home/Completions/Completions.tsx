@@ -2,6 +2,7 @@ import { Typography } from "@mui/material"
 import { styled } from "@mui/material/styles"
 
 import { RegularContainer as Container } from "/components/Container"
+import { CreditRegistrationStatus } from "/components/Dashboard/CreditRegistrationStatusLines"
 import { CompletionListItem } from "/components/Home/Completions"
 import { useTranslator } from "/hooks/useTranslator"
 import ProfileTranslations from "/translations/profile"
@@ -11,6 +12,8 @@ import { CompletionDetailedFieldsWithCourseFragment } from "/graphql/generated"
 
 export interface CompletionsProps {
   completions?: CompletionDetailedFieldsWithCourseFragment[] | null
+  /** Admins only, by completion id; leave out on the student's own pages. */
+  creditRegistrationStatuses?: Map<string, CreditRegistrationStatus>
 }
 
 const Title = styled(Typography)`
@@ -33,7 +36,10 @@ const CompletionsContainer = styled(Container)`
   max-width: 900px;
 `
 
-export const Completions = ({ completions }: CompletionsProps) => {
+export const Completions = ({
+  completions,
+  creditRegistrationStatuses,
+}: CompletionsProps) => {
   const t = useTranslator(ProfileTranslations)
 
   return (
@@ -48,6 +54,9 @@ export const Completions = ({ completions }: CompletionsProps) => {
             key={completion.id}
             course={completion.course}
             completion={completion}
+            creditRegistrationStatus={creditRegistrationStatuses?.get(
+              completion.id,
+            )}
           />
         ))}
         {!(completions?.length ?? 0) && (

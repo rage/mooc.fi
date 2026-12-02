@@ -1,5 +1,6 @@
 import { booleanArg, objectType } from "nexus"
 
+import { isAdmin } from "../../accessControl"
 import { BAIParentCourse, BAITierCourses } from "../../config/courseConfig"
 import { UserCourseProgress } from "../../generated/prisma"
 import { GraphQLForbiddenError } from "../../lib/errors"
@@ -8,6 +9,7 @@ import {
   checkCertificateForUser,
   getCachedCertificateAvailability,
 } from "../../services/certificates"
+import { getCreditRegistrationStatus } from "../../services/creditRegistrationStatuses"
 
 export const Completion = objectType({
   name: "Completion",
@@ -170,6 +172,21 @@ export const Completion = objectType({
         return certificate_availability
           ? { ...certificate_availability, service_unavailable: false }
           : { service_unavailable: true }
+      },
+    })
+
+    t.field("credit_registration_status", {
+      type: "CreditRegistrationStatus",
+      description:
+        "Admins only. Null when the completion is not eligible for credits or its course hands nothing to courses.mooc.fi.",
+      authorize: isAdmin,
+      resolve: (completion, _, ctx) => {
+        if (ctx.disableRelations) {
+          throw new GraphQLForbiddenError(
+            "Cannot query credit registration status when asking for more than 50 objects",
+          )
+        }
+        return getCreditRegistrationStatus(completion, ctx)
       },
     })
   },

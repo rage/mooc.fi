@@ -38,6 +38,7 @@ fragment UserCourseSummaryCoreFields on UserCourseSummary {
   }
   completion {
     ...CompletionDetailedFields
+    ...CompletionCreditRegistrationStatusFields
   }
   start_date
   tier_summaries {

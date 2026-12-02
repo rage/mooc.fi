@@ -50,6 +50,7 @@ fragment CompletionsQueryNodeFields on Completion {
   }
   completions_registered {
     id
+    created_at
     organization {
       id
       slug
@@ -67,6 +68,24 @@ fragment CompletionsQueryConnectionFields on QueryCompletionsPaginated_type_Conn
   edges {
     node {
       ...CompletionsQueryNodeFields
+      ...CompletionCreditRegistrationStatusFields
+        @include(if: $includeCreditRegistrationStatus)
+    }
+  }
+}
+
+# Admins only: the backend refuses credit_registration_status to anyone else.
+fragment CompletionCreditRegistrationStatusFields on Completion {
+  credit_registration_status {
+    handled_by
+    lookup_failed
+    not_started
+    opened_at
+    codes {
+      course_code
+      step
+      waits_for_course_code
+      url
     }
   }
 }
