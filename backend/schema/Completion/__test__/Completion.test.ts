@@ -116,6 +116,21 @@ describe("Completion", () => {
         })
       })
 
+      it("hides taken-over completions from organizations", async () => {
+        await ctx.prisma.completion.update({
+          where: { id: EARLY_COMPLETION_ID },
+          data: { taken_over_at: new Date(Date.now() - 1000) },
+        })
+
+        const res = await ctx.client.request<any>(
+          completionsQuery,
+          { course: "course1" },
+          { Authorization: "Basic kissa" },
+        )
+
+        expect(ids(res)).toEqual({ completions: [], completionsPaginated: [] })
+      })
+
       it("shows every completion to admins", async () => {
         const res = await ctx.client.request<any>(
           completionsQuery,

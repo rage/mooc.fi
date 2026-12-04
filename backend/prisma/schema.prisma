@@ -51,6 +51,7 @@ model Completion {
   student_number                            String?
   tier                                      Int?
   user_upstream_id                          Int?
+  taken_over_at                             DateTime?              @db.Timestamptz(6)
   created_at                                DateTime               @default(now())
   updated_at                                DateTime               @default(now()) @updatedAt
   course                                    Course?                @relation(fields: [course_id], references: [id], onUpdate: NoAction)

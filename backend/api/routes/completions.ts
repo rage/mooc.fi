@@ -18,7 +18,10 @@ import {
   User,
 } from "../../generated/prisma"
 import { err, isDefined, isUuid, Result } from "../../util"
-import { COMPLETED_BEFORE_HANDLER_CUTOFF_SQL } from "../../util/completedBeforeCutoff"
+import {
+  COMPLETED_BEFORE_HANDLER_CUTOFF_SQL,
+  NOT_TAKEN_OVER_SQL,
+} from "../../util/completedBeforeCutoff"
 import { ApiContext, Controller } from "../types"
 import { ownsCourse, requireAdminOrCourseOwner } from "../utils"
 
@@ -160,8 +163,9 @@ export class CompletionController extends Controller {
           .whereNull("handler_course.credit_registration_delegated_at")
           .orWhereRaw(COMPLETED_BEFORE_HANDLER_CUTOFF_SQL),
       )
+      .andWhereRaw(NOT_TAKEN_OVER_SQL)
 
-    if (!registered) {
+    if (registered !== "true") {
       sql.whereNull("completion_registered.id")
     }
 
@@ -224,6 +228,7 @@ export class CompletionController extends Controller {
         grade: true,
         tier: true,
         eligible_for_ects: true,
+        taken_over_at: true,
         completions_registered: {
           select: {
             registration_date: true,

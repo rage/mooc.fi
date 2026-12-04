@@ -203,6 +203,7 @@ export const CompletionMutations = extendType({
             completion_registration_attempt_date: null,
             credit_registration_justification: null,
             credit_registration_identification_answer: null,
+            taken_over_at: null,
           }
         })
 

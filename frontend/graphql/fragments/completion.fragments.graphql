@@ -12,6 +12,7 @@ fragment CompletionCoreFields on Completion {
   eligible_for_ects
   project_completion
   registered
+  taken_over_at
   created_at
   updated_at
 }
@@ -19,6 +20,11 @@ fragment CompletionCoreFields on Completion {
 fragment CompletionCourseFields on Course {
   ...CourseWithPhotoCoreFields
   has_certificate
+  credit_registration_delegated_at
+  completions_handled_by {
+    id
+    credit_registration_delegated_at
+  }
 }
 
 fragment CompletionDetailedFields on Completion {

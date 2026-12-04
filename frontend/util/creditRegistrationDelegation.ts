@@ -1,8 +1,24 @@
+interface CutoffCourse {
+  credit_registration_delegated_at?: string | null
+}
+
 interface DelegatableCompletion {
   completion_date?: string | null
   created_at?: string | null
-  course?: { credit_registration_delegated_at?: string | null } | null
+  taken_over_at?: string | null
+  course?:
+    | (CutoffCourse & { completions_handled_by?: CutoffCourse | null })
+    | null
 }
+
+/**
+ * The cutoff that decides the completion: its course's handler's when it has one, else the
+ * course's own, as the backend's getCreditRegistrationStatus reads it. `undefined` when not loaded.
+ */
+const cutoffOf = ({ course }: DelegatableCompletion) =>
+  course?.completions_handled_by
+    ? course.completions_handled_by.credit_registration_delegated_at
+    : course?.credit_registration_delegated_at
 
 interface ComparableCompletion {
   id: string
@@ -14,20 +30,37 @@ interface ComparableCompletion {
 }
 
 /**
- * Whether courses.mooc.fi registers this completion's credits: it is dated on or after its
- * course's cutoff. Must match the backend's completedBeforeCutoff.
+ * Whether courses.mooc.fi has taken the completion over from the registrars, whether or not its
+ * course hands registration on. Must match the backend's isTakenOver.
  */
-export const isCompletedAfterCutoff = ({
-  completion_date,
-  created_at,
-  course,
-}: DelegatableCompletion) => {
-  const delegatedAt = course?.credit_registration_delegated_at
+export const isTakenOver = ({ taken_over_at }: DelegatableCompletion) =>
+  Boolean(taken_over_at && new Date(taken_over_at) <= new Date())
+
+/**
+ * Whether the completion is taken over on a course known to hand nothing on, so nobody registers
+ * it. A course whose cutoff was not loaded is not known to.
+ */
+export const isTakenOverWithoutRegistrar = (
+  completion: DelegatableCompletion,
+) => isTakenOver(completion) && cutoffOf(completion) === null
+
+/**
+ * Whether courses.mooc.fi registers this completion's credits: its course hands registration on,
+ * and it is dated on or after the cutoff or taken over. Must match the backend's
+ * getCreditRegistrationStatus.
+ */
+export const isRegisteredByCoursesMoocFi = (
+  completion: DelegatableCompletion,
+) => {
+  const { completion_date, created_at } = completion
+  const delegatedAt = cutoffOf(completion)
+  if (!delegatedAt) {
+    return false
+  }
   const effectiveDate = completion_date ?? created_at
   return Boolean(
-    delegatedAt &&
-    effectiveDate &&
-    new Date(effectiveDate) >= new Date(delegatedAt),
+    isTakenOver(completion) ||
+    (effectiveDate && new Date(effectiveDate) >= new Date(delegatedAt)),
   )
 }
 
@@ -92,13 +125,19 @@ interface RegistrableCompletion extends DelegatableCompletion {
 
 /**
  * The completion the registration page is about: completion link first, then the newest. One that
- * courses.mooc.fi registers counts only when it is registered already, so the page can say so.
+ * courses.mooc.fi registers counts only when it is registered already, so the page can say so, as
+ * does every one once any completion of the course is taken over: registrars no longer take the
+ * student's completions of it.
  */
 export const pickRegistrableCompletion = <T extends RegistrableCompletion>(
   completions: T[],
-) =>
-  completions
-    .filter((c) => c.registered || !isCompletedAfterCutoff(c))
+) => {
+  const isAnyTakenOver = completions.some((c) => isTakenOver(c))
+  return completions
+    .filter(
+      (c) =>
+        c.registered || (!isAnyTakenOver && !isRegisteredByCoursesMoocFi(c)),
+    )
     .sort((a, b) => {
       if (a.completion_link && !b.completion_link) {
         return -1
@@ -110,6 +149,7 @@ export const pickRegistrableCompletion = <T extends RegistrableCompletion>(
       const bDate = b.created_at ? new Date(b.created_at).getTime() : 0
       return bDate - aDate
     })[0]
+}
 
 /** The completion courses.mooc.fi registers, if any still needs registering. */
 export const findDelegatedCompletion = <
@@ -123,6 +163,6 @@ export const findDelegatedCompletion = <
     (c) =>
       c.eligible_for_ects &&
       !c.registered &&
-      isCompletedAfterCutoff(c) &&
+      isRegisteredByCoursesMoocFi(c) &&
       !hasRegisteredEquivalent(c, completions),
   )

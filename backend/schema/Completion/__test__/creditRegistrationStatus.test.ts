@@ -299,6 +299,20 @@ describe("Completion.credit_registration_status", () => {
     expect(status).toEqual(delegatedStatus({ handled_by: "MOOC_FI" }))
   })
 
+  it("hands a taken-over completion from before the cutoff to courses.mooc.fi", async () => {
+    const completion = await ctx.prisma.completion.update({
+      where: { id: BEFORE_CUTOFF_ID },
+      data: { taken_over_at: new Date(Date.now() - 1000) },
+    })
+    replyWith([])
+
+    const status = await getCreditRegistrationStatus(completion, {
+      loaders: createLoaders(ctx.prisma),
+    })
+
+    expect(status?.handled_by).toEqual("COURSES_MOOC_FI")
+  })
+
   it("never reports not started beside a mooc.fi registration", async () => {
     replyWith([])
 
