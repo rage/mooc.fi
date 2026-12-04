@@ -29,20 +29,36 @@ export const isCompletedBeforeCutoff = (
 ) => (completion.completion_date ?? completion.created_at) < cutoff
 
 /**
- * Completions courses.mooc.fi has not taken over from the registrars: `taken_over_at` is unset or
- * still ahead. Keep all forms in sync.
+ * Completions of `courseId` whose student has none there that courses.mooc.fi has taken over
+ * (`taken_over_at` passed): another completion of the same course would register the same credits
+ * twice. Keep all forms in sync.
  */
-export const notTakenOverWhere = (now: Date): Prisma.CompletionWhereInput => ({
-  OR: [{ taken_over_at: null }, { taken_over_at: { gt: now } }],
+export const notTakenOverWhere = (
+  courseId: string,
+  now: Date,
+): Prisma.CompletionWhereInput => ({
+  OR: [
+    { user_id: null },
+    {
+      user: {
+        completions: {
+          none: { course_id: courseId, taken_over_at: { lte: now } },
+        },
+      },
+    },
+  ],
 })
 
 /** Knex raw form of {@link notTakenOverWhere}. */
-export const NOT_TAKEN_OVER_SQL = `(
-  completion.taken_over_at IS NULL
-  OR completion.taken_over_at > now()
+export const NOT_TAKEN_OVER_SQL = `NOT EXISTS (
+  SELECT 1
+  FROM completion taken_over
+  WHERE taken_over.user_id = completion.user_id
+    AND taken_over.course_id = completion.course_id
+    AND taken_over.taken_over_at <= now()
 )`
 
-/** Negated in-memory form of {@link notTakenOverWhere} for one completion. */
+/** Whether courses.mooc.fi has taken over this one completion. */
 export const isTakenOver = (
   completion: { taken_over_at: Date | null },
   now: Date = new Date(),

@@ -148,3 +148,11 @@ describe("taken-over completions", () => {
     assert.equal(pickRegistrableCompletion([ahead]), ahead)
   })
 })
+
+describe("a course with a taken-over completion", () => {
+  it("leaves the other unregistered completions to courses.mooc.fi too", () => {
+    const sibling = { ...beforeCutoff, id: "sibling" }
+    assert.equal(pickRegistrableCompletion([takenOver, sibling]), undefined)
+    assert.equal(findDelegatedCompletion([takenOver, sibling]), takenOver)
+  })
+})

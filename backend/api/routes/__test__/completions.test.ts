@@ -221,11 +221,17 @@ describe("API", () => {
       }
     })
 
-    it("leaves out completions taken over already", async () => {
-      await ctx.prisma.completion.update({
+    it("leaves out completions taken over already, with their siblings", async () => {
+      const takenOver = await ctx.prisma.completion.update({
         where: { id: "30000000-0000-0000-0000-000000000102" },
         data: { taken_over_at: new Date(Date.now() - 1000) },
       })
+      const sibling = await createCompletion(
+        "30000000-0000-0000-0000-000000000204",
+        new Date("1900-01-02T00:00:00.000Z"),
+        new Date("1900-01-02T00:00:00.000Z"),
+      )
+      expect(sibling.user_id).toEqual(takenOver.user_id)
       await ctx.prisma.completion.update({
         where: { id: "30000000-0000-0000-0000-000000000104" },
         data: { taken_over_at: new Date(Date.now() + 60_000) },
@@ -242,6 +248,7 @@ describe("API", () => {
         expect((res.data as any[]).map((c) => c.id)).not.toContain(
           "30000000-0000-0000-0000-000000000102",
         )
+        expect((res.data as any[]).map((c) => c.id)).not.toContain(sibling.id)
         expect((res.data as any[]).map((c) => c.id)).toContain(
           "30000000-0000-0000-0000-000000000104",
         )

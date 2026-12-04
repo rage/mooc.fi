@@ -165,7 +165,7 @@ export class CompletionController extends Controller {
       )
       .andWhereRaw(NOT_TAKEN_OVER_SQL)
 
-    if (!registered) {
+    if (registered !== "true") {
       sql.whereNull("completion_registered.id")
     }
 

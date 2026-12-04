@@ -34,7 +34,7 @@ export const isTakenOverWithoutRegistrar = (
 /**
  * Whether courses.mooc.fi registers this completion's credits: its course hands registration on,
  * and it is dated on or after the cutoff or taken over. Must match the backend's
- * completedBeforeCutoff.
+ * getCreditRegistrationStatus.
  */
 export const isRegisteredByCoursesMoocFi = (
   completion: DelegatableCompletion,
@@ -112,16 +112,18 @@ interface RegistrableCompletion extends DelegatableCompletion {
 
 /**
  * The completion the registration page is about: completion link first, then the newest. One that
- * courses.mooc.fi registers, or that is taken over on a course that hands nothing on and so cannot
- * be registered, counts only when it is registered already, so the page can say so.
+ * courses.mooc.fi registers counts only when it is registered already, so the page can say so, as
+ * does every one once any completion of the course is taken over: registrars no longer take the
+ * student's completions of it.
  */
 export const pickRegistrableCompletion = <T extends RegistrableCompletion>(
   completions: T[],
-) =>
-  completions
+) => {
+  const isAnyTakenOver = completions.some((c) => isTakenOver(c))
+  return completions
     .filter(
       (c) =>
-        c.registered || (!isRegisteredByCoursesMoocFi(c) && !isTakenOver(c)),
+        c.registered || (!isAnyTakenOver && !isRegisteredByCoursesMoocFi(c)),
     )
     .sort((a, b) => {
       if (a.completion_link && !b.completion_link) {
@@ -134,6 +136,7 @@ export const pickRegistrableCompletion = <T extends RegistrableCompletion>(
       const bDate = b.created_at ? new Date(b.created_at).getTime() : 0
       return bDate - aDate
     })[0]
+}
 
 /** The completion courses.mooc.fi registers, if any still needs registering. */
 export const findDelegatedCompletion = <

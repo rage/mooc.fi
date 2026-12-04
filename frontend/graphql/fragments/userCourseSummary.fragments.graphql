@@ -1,6 +1,7 @@
 fragment UserCourseSummaryCourseFields on Course {
   ...CourseWithPhotoCoreFields
   has_certificate
+  credit_registration_delegated_at
   link
   points_needed
   exercise_completions_needed

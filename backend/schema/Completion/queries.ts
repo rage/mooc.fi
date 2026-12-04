@@ -23,8 +23,8 @@ import {
 
 /**
  * Hides from registrars the completions that courses.mooc.fi registers: those on or after the
- * handler course's `credit_registration_delegated_at`, and those it has taken over. Other callers
- * see every completion.
+ * handler course's `credit_registration_delegated_at`, and those of students it has taken a
+ * completion over from. Other callers see every completion.
  */
 async function delegatedCompletionsFilter(
   ctx: Context,
@@ -45,7 +45,10 @@ async function delegatedCompletionsFilter(
     : course
   const cutoff = handlerCourse?.credit_registration_delegated_at
 
-  const notTakenOver = notTakenOverWhere(new Date())
+  const notTakenOver = notTakenOverWhere(
+    course.completions_handled_by_id ?? course.id,
+    new Date(),
+  )
   return cutoff
     ? { AND: [completedBeforeCutoffWhere(cutoff), notTakenOver] }
     : notTakenOver
