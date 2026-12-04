@@ -5,7 +5,7 @@
 import { FieldPolicy, FieldReadFunction, TypePolicies, TypePolicy } from '@apollo/client/cache';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
-// Generated on 2026-12-04T11:03:02+02:00
+// Generated on 2026-12-04T12:40:45+02:00
 
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {

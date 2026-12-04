@@ -1,9 +1,24 @@
+interface CutoffCourse {
+  credit_registration_delegated_at?: string | null
+}
+
 interface DelegatableCompletion {
   completion_date?: string | null
   created_at?: string | null
   taken_over_at?: string | null
-  course?: { credit_registration_delegated_at?: string | null } | null
+  course?:
+    | (CutoffCourse & { completions_handled_by?: CutoffCourse | null })
+    | null
 }
+
+/**
+ * The cutoff that decides the completion: its course's handler's when it has one, else the
+ * course's own, as the backend's getCreditRegistrationStatus reads it. `undefined` when not loaded.
+ */
+const cutoffOf = ({ course }: DelegatableCompletion) =>
+  course?.completions_handled_by
+    ? course.completions_handled_by.credit_registration_delegated_at
+    : course?.credit_registration_delegated_at
 
 interface ComparableCompletion {
   id: string
@@ -27,9 +42,7 @@ export const isTakenOver = ({ taken_over_at }: DelegatableCompletion) =>
  */
 export const isTakenOverWithoutRegistrar = (
   completion: DelegatableCompletion,
-) =>
-  isTakenOver(completion) &&
-  completion.course?.credit_registration_delegated_at === null
+) => isTakenOver(completion) && cutoffOf(completion) === null
 
 /**
  * Whether courses.mooc.fi registers this completion's credits: its course hands registration on,
@@ -39,8 +52,8 @@ export const isTakenOverWithoutRegistrar = (
 export const isRegisteredByCoursesMoocFi = (
   completion: DelegatableCompletion,
 ) => {
-  const { completion_date, created_at, course } = completion
-  const delegatedAt = course?.credit_registration_delegated_at
+  const { completion_date, created_at } = completion
+  const delegatedAt = cutoffOf(completion)
   if (!delegatedAt) {
     return false
   }

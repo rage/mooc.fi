@@ -92,6 +92,10 @@ query CurrentUserCertificateCompletions(
       course {
         ...UserOverviewCourseFields
         credit_registration_delegated_at
+        completions_handled_by {
+          id
+          credit_registration_delegated_at
+        }
       }
     }
   }

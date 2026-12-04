@@ -142,6 +142,31 @@ describe("taken-over completions", () => {
     assert.equal(isTakenOverWithoutRegistrar(withoutCutoff), true)
   })
 
+  it("follow the cutoff of the course that handles the completions", () => {
+    const handledByDelegated = {
+      ...takenOver,
+      course: {
+        credit_registration_delegated_at: null,
+        completions_handled_by: course,
+      },
+    }
+    assert.equal(
+      findDelegatedCompletion([handledByDelegated]),
+      handledByDelegated,
+    )
+    assert.equal(isTakenOverWithoutRegistrar(handledByDelegated), false)
+
+    const handledByUndelegated = {
+      ...takenOver,
+      course: {
+        ...course,
+        completions_handled_by: { credit_registration_delegated_at: null },
+      },
+    }
+    assert.equal(findDelegatedCompletion([handledByUndelegated]), undefined)
+    assert.equal(isTakenOverWithoutRegistrar(handledByUndelegated), true)
+  })
+
   it("change nothing while the takeover is still ahead", () => {
     const ahead = { ...beforeCutoff, taken_over_at: "2999-01-01T00:00:00Z" }
     assert.equal(findDelegatedCompletion([ahead]), undefined)

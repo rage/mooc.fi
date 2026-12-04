@@ -21,6 +21,10 @@ fragment CompletionCourseFields on Course {
   ...CourseWithPhotoCoreFields
   has_certificate
   credit_registration_delegated_at
+  completions_handled_by {
+    id
+    credit_registration_delegated_at
+  }
 }
 
 fragment CompletionDetailedFields on Completion {

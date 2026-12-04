@@ -18,6 +18,7 @@ exports[`API /api/temporary-stored-data get returns stored data from owned cours
         "grade": null,
         "id": "30000000-0000-0000-0000-000000000103",
         "student_number": null,
+        "taken_over_at": null,
         "tier": null,
         "updated_at": "2000-01-01T08:00:00.000Z",
         "user_id": "20000000-0000-0000-0000-000000000102",
