@@ -12,6 +12,7 @@ fragment CompletionCoreFields on Completion {
   eligible_for_ects
   project_completion
   registered
+  taken_over_at
   created_at
   updated_at
 }

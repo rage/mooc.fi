@@ -11,6 +11,7 @@ import CreditRegistrationStatusLines, {
 import { CardSubtitle, CardTitle } from "/components/Text/headers"
 import { useTranslator } from "/hooks/useTranslator"
 import ProfileTranslations from "/translations/profile"
+import { isTakenOverWithoutRegistrar } from "/util/creditRegistrationDelegation"
 import { formatDateTime, mapLangToLanguage } from "/util/dataFormatFunctions"
 import { isDefinedAndNotEmpty } from "/util/guards"
 import { addDomain } from "/util/imageUtils"
@@ -40,7 +41,9 @@ const CertificateButton = dynamic(() => import("../../CertificateButton"), {
 
 interface CompletionListItemProps {
   completion: CompletionDetailedFieldsFragment
-  course: UserOverviewCourseFieldsFragment // actually also UserCourseSummaryCourseFieldsFragment, but they are kind of compatible
+  course: UserOverviewCourseFieldsFragment & {
+    credit_registration_delegated_at?: string | null
+  } // actually also UserCourseSummaryCourseFieldsFragment, but they are kind of compatible
   /** Admins only; leave out on the student's own pages. */
   creditRegistrationStatus?: CreditRegistrationStatus | null
 }
@@ -222,7 +225,9 @@ export const CompletionListItem = ({
           </Row>
         </Column>
         <ButtonColumn>
-          {!isRegistered && completion.eligible_for_ects ? (
+          {!isRegistered &&
+          completion.eligible_for_ects &&
+          !isTakenOverWithoutRegistrar({ ...completion, course }) ? (
             <StyledButton
               href={`/register-completion/${course?.slug}`}
               color="secondary"

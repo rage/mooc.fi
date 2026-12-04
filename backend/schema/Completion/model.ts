@@ -30,6 +30,7 @@ export const Completion = objectType({
     t.model.course()
     t.model.completion_date()
     t.model.tier()
+    t.model.taken_over_at()
     t.model.completion_registration_attempt_date()
     t.model.credit_registration_justification()
     t.model.credit_registration_identification_answer()

@@ -5,7 +5,7 @@
 import { FieldPolicy, FieldReadFunction, TypePolicies, TypePolicy } from '@apollo/client/cache';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
-// Generated on 2026-12-02T16:14:40+02:00
+// Generated on 2026-12-04T10:12:33+02:00
 
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
@@ -174,6 +174,7 @@ export type Completion = {
   project_completion: Scalars['Boolean']['output'];
   registered: Scalars['Boolean']['output'];
   student_number: Maybe<Scalars['String']['output']>;
+  taken_over_at: Maybe<Scalars['DateTime']['output']>;
   tier: Maybe<Scalars['Int']['output']>;
   updated_at: Scalars['DateTime']['output'];
   user: Maybe<User>;
@@ -311,6 +312,7 @@ export type CompletionWhereInput = {
   grade?: InputMaybe<StringNullableFilter>;
   id?: InputMaybe<UuidFilter>;
   student_number?: InputMaybe<StringNullableFilter>;
+  taken_over_at?: InputMaybe<DateTimeNullableFilter>;
   tier?: InputMaybe<IntNullableFilter>;
   updated_at?: InputMaybe<DateTimeFilter>;
   user?: InputMaybe<UserWhereInput>;
@@ -5004,7 +5006,7 @@ export type CertificateAvailabilityFieldPolicy = {
 	honors?: FieldPolicy<any> | FieldReadFunction<any>,
 	service_unavailable?: FieldPolicy<any> | FieldReadFunction<any>
 };
-export type CompletionKeySpecifier = ('certificate_availability' | 'certificate_id' | 'completion_date' | 'completion_language' | 'completion_link' | 'completion_registration_attempt_date' | 'completions_registered' | 'course' | 'course_id' | 'created_at' | 'credit_registration_identification_answer' | 'credit_registration_justification' | 'credit_registration_status' | 'eligible_for_ects' | 'email' | 'grade' | 'id' | 'project_completion' | 'registered' | 'student_number' | 'tier' | 'updated_at' | 'user' | 'user_id' | 'user_upstream_id' | CompletionKeySpecifier)[];
+export type CompletionKeySpecifier = ('certificate_availability' | 'certificate_id' | 'completion_date' | 'completion_language' | 'completion_link' | 'completion_registration_attempt_date' | 'completions_registered' | 'course' | 'course_id' | 'created_at' | 'credit_registration_identification_answer' | 'credit_registration_justification' | 'credit_registration_status' | 'eligible_for_ects' | 'email' | 'grade' | 'id' | 'project_completion' | 'registered' | 'student_number' | 'taken_over_at' | 'tier' | 'updated_at' | 'user' | 'user_id' | 'user_upstream_id' | CompletionKeySpecifier)[];
 export type CompletionFieldPolicy = {
 	certificate_availability?: FieldPolicy<any> | FieldReadFunction<any>,
 	certificate_id?: FieldPolicy<any> | FieldReadFunction<any>,
@@ -5026,6 +5028,7 @@ export type CompletionFieldPolicy = {
 	project_completion?: FieldPolicy<any> | FieldReadFunction<any>,
 	registered?: FieldPolicy<any> | FieldReadFunction<any>,
 	student_number?: FieldPolicy<any> | FieldReadFunction<any>,
+	taken_over_at?: FieldPolicy<any> | FieldReadFunction<any>,
 	tier?: FieldPolicy<any> | FieldReadFunction<any>,
 	updated_at?: FieldPolicy<any> | FieldReadFunction<any>,
 	user?: FieldPolicy<any> | FieldReadFunction<any>,

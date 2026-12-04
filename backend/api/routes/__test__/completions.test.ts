@@ -221,6 +221,33 @@ describe("API", () => {
       }
     })
 
+    it("leaves out completions taken over already", async () => {
+      await ctx.prisma.completion.update({
+        where: { id: "30000000-0000-0000-0000-000000000102" },
+        data: { taken_over_at: new Date(Date.now() - 1000) },
+      })
+      await ctx.prisma.completion.update({
+        where: { id: "30000000-0000-0000-0000-000000000104" },
+        data: { taken_over_at: new Date(Date.now() + 60_000) },
+      })
+
+      for (const registered of [false, true]) {
+        const res = await getCompletions(
+          "course1",
+          registered,
+        )({
+          headers: { Authorization: "Basic kissa" },
+        })
+
+        expect((res.data as any[]).map((c) => c.id)).not.toContain(
+          "30000000-0000-0000-0000-000000000102",
+        )
+        expect((res.data as any[]).map((c) => c.id)).toContain(
+          "30000000-0000-0000-0000-000000000104",
+        )
+      }
+    })
+
     it("reads the cutoff from the completion handler", async () => {
       await delegateCourse("00000000-0000-0000-0000-000000000666")
 
@@ -349,6 +376,7 @@ describe("API", () => {
           grade: null,
           tier: 2,
           eligible_for_ects: true,
+          taken_over_at: null,
           registrations: [
             {
               organization_slug: "test",

@@ -1,6 +1,7 @@
 interface DelegatableCompletion {
   completion_date?: string | null
   created_at?: string | null
+  taken_over_at?: string | null
   course?: { credit_registration_delegated_at?: string | null } | null
 }
 
@@ -14,20 +15,39 @@ interface ComparableCompletion {
 }
 
 /**
- * Whether courses.mooc.fi registers this completion's credits: it is dated on or after its
- * course's cutoff. Must match the backend's completedBeforeCutoff.
+ * Whether courses.mooc.fi has taken the completion over from the registrars, whether or not its
+ * course hands registration on. Must match the backend's isTakenOver.
  */
-export const isCompletedAfterCutoff = ({
-  completion_date,
-  created_at,
-  course,
-}: DelegatableCompletion) => {
+export const isTakenOver = ({ taken_over_at }: DelegatableCompletion) =>
+  Boolean(taken_over_at && new Date(taken_over_at) <= new Date())
+
+/**
+ * Whether the completion is taken over on a course known to hand nothing on, so nobody registers
+ * it. A course whose cutoff was not loaded is not known to.
+ */
+export const isTakenOverWithoutRegistrar = (
+  completion: DelegatableCompletion,
+) =>
+  isTakenOver(completion) &&
+  completion.course?.credit_registration_delegated_at === null
+
+/**
+ * Whether courses.mooc.fi registers this completion's credits: its course hands registration on,
+ * and it is dated on or after the cutoff or taken over. Must match the backend's
+ * completedBeforeCutoff.
+ */
+export const isRegisteredByCoursesMoocFi = (
+  completion: DelegatableCompletion,
+) => {
+  const { completion_date, created_at, course } = completion
   const delegatedAt = course?.credit_registration_delegated_at
+  if (!delegatedAt) {
+    return false
+  }
   const effectiveDate = completion_date ?? created_at
   return Boolean(
-    delegatedAt &&
-    effectiveDate &&
-    new Date(effectiveDate) >= new Date(delegatedAt),
+    isTakenOver(completion) ||
+    (effectiveDate && new Date(effectiveDate) >= new Date(delegatedAt)),
   )
 }
 
@@ -92,13 +112,17 @@ interface RegistrableCompletion extends DelegatableCompletion {
 
 /**
  * The completion the registration page is about: completion link first, then the newest. One that
- * courses.mooc.fi registers counts only when it is registered already, so the page can say so.
+ * courses.mooc.fi registers, or that is taken over on a course that hands nothing on and so cannot
+ * be registered, counts only when it is registered already, so the page can say so.
  */
 export const pickRegistrableCompletion = <T extends RegistrableCompletion>(
   completions: T[],
 ) =>
   completions
-    .filter((c) => c.registered || !isCompletedAfterCutoff(c))
+    .filter(
+      (c) =>
+        c.registered || (!isRegisteredByCoursesMoocFi(c) && !isTakenOver(c)),
+    )
     .sort((a, b) => {
       if (a.completion_link && !b.completion_link) {
         return -1
@@ -123,6 +147,6 @@ export const findDelegatedCompletion = <
     (c) =>
       c.eligible_for_ects &&
       !c.registered &&
-      isCompletedAfterCutoff(c) &&
+      isRegisteredByCoursesMoocFi(c) &&
       !hasRegisteredEquivalent(c, completions),
   )

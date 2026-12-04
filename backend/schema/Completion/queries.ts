@@ -16,11 +16,15 @@ import { Context } from "../../context"
 import { Course, Prisma } from "../../generated/prisma"
 import { GraphQLForbiddenError, GraphQLUserInputError } from "../../lib/errors"
 import { buildUserSearch } from "../../util"
-import { completedBeforeCutoffWhere } from "../../util/completedBeforeCutoff"
+import {
+  completedBeforeCutoffWhere,
+  notTakenOverWhere,
+} from "../../util/completedBeforeCutoff"
 
 /**
  * Hides from registrars the completions that courses.mooc.fi registers: those on or after the
- * handler course's `credit_registration_delegated_at`. Other callers see every completion.
+ * handler course's `credit_registration_delegated_at`, and those it has taken over. Other callers
+ * see every completion.
  */
 async function delegatedCompletionsFilter(
   ctx: Context,
@@ -41,7 +45,10 @@ async function delegatedCompletionsFilter(
     : course
   const cutoff = handlerCourse?.credit_registration_delegated_at
 
-  return cutoff ? completedBeforeCutoffWhere(cutoff) : {}
+  const notTakenOver = notTakenOverWhere(new Date())
+  return cutoff
+    ? { AND: [completedBeforeCutoffWhere(cutoff), notTakenOver] }
+    : notTakenOver
 }
 
 /** Passes for organizations, admins, and owners of the course storing the `course` slug's completions. */

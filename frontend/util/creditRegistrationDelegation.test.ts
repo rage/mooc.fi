@@ -4,6 +4,7 @@ import { describe, it } from "node:test"
 import {
   findDelegatedCompletion,
   hasRegisteredEquivalent,
+  isTakenOverWithoutRegistrar,
   normalizeGrade,
   pickRegistrableCompletion,
 } from "./creditRegistrationDelegation"
@@ -120,5 +121,30 @@ describe("pickRegistrableCompletion", () => {
   it("picks a registered completion dated after the cutoff", () => {
     const registered = { ...afterCutoff, registered: true }
     assert.equal(pickRegistrableCompletion([registered]), registered)
+  })
+})
+
+const takenOver = { ...beforeCutoff, taken_over_at: "2025-02-01T00:00:00Z" }
+
+describe("taken-over completions", () => {
+  it("are registered by courses.mooc.fi on a course that hands registration on", () => {
+    assert.equal(findDelegatedCompletion([takenOver]), takenOver)
+    assert.equal(pickRegistrableCompletion([takenOver]), undefined)
+  })
+
+  it("are registered by nobody on a course that hands nothing on", () => {
+    const withoutCutoff = {
+      ...takenOver,
+      course: { credit_registration_delegated_at: null },
+    }
+    assert.equal(findDelegatedCompletion([withoutCutoff]), undefined)
+    assert.equal(pickRegistrableCompletion([withoutCutoff]), undefined)
+    assert.equal(isTakenOverWithoutRegistrar(withoutCutoff), true)
+  })
+
+  it("change nothing while the takeover is still ahead", () => {
+    const ahead = { ...beforeCutoff, taken_over_at: "2999-01-01T00:00:00Z" }
+    assert.equal(findDelegatedCompletion([ahead]), undefined)
+    assert.equal(pickRegistrableCompletion([ahead]), ahead)
   })
 })

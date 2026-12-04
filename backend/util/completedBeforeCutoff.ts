@@ -27,3 +27,23 @@ export const isCompletedBeforeCutoff = (
   completion: { completion_date: Date | null; created_at: Date },
   cutoff: Date,
 ) => (completion.completion_date ?? completion.created_at) < cutoff
+
+/**
+ * Completions courses.mooc.fi has not taken over from the registrars: `taken_over_at` is unset or
+ * still ahead. Keep all forms in sync.
+ */
+export const notTakenOverWhere = (now: Date): Prisma.CompletionWhereInput => ({
+  OR: [{ taken_over_at: null }, { taken_over_at: { gt: now } }],
+})
+
+/** Knex raw form of {@link notTakenOverWhere}. */
+export const NOT_TAKEN_OVER_SQL = `(
+  completion.taken_over_at IS NULL
+  OR completion.taken_over_at > now()
+)`
+
+/** Negated in-memory form of {@link notTakenOverWhere} for one completion. */
+export const isTakenOver = (
+  completion: { taken_over_at: Date | null },
+  now: Date = new Date(),
+) => completion.taken_over_at !== null && completion.taken_over_at <= now

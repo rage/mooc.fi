@@ -5,7 +5,10 @@ import * as winston from "winston"
 
 import type { Context } from "../context"
 import { Completion } from "../generated/prisma"
-import { isCompletedBeforeCutoff } from "../util/completedBeforeCutoff"
+import {
+  isCompletedBeforeCutoff,
+  isTakenOver,
+} from "../util/completedBeforeCutoff"
 import { isUuid } from "../util/guards"
 import { requestErrorLogFields } from "../util/requestErrorLogFields"
 import {
@@ -199,13 +202,18 @@ const registrationUrl = (creditRegistrationId: string | null) =>
 
 /**
  * The credit registration status of `completion`, asking courses.mooc.fi when it registers the
- * credits. Null when there is nothing to register or the course hands nothing to courses.mooc.fi.
- * Codes already registered on mooc.fi are left out.
+ * credits: dated on or after the cutoff, or taken over. Null when there is nothing to register or
+ * the course hands nothing to courses.mooc.fi. Codes already registered on mooc.fi are left out.
  */
 export const getCreditRegistrationStatus = async (
   completion: Pick<
     Completion,
-    "id" | "course_id" | "eligible_for_ects" | "completion_date" | "created_at"
+    | "id"
+    | "course_id"
+    | "eligible_for_ects"
+    | "completion_date"
+    | "created_at"
+    | "taken_over_at"
   >,
   ctx: Pick<Context, "loaders">,
 ): Promise<CreditRegistrationStatus | null> => {
@@ -224,7 +232,7 @@ export const getCreditRegistrationStatus = async (
   if (!cutoff) {
     return null
   }
-  if (isCompletedBeforeCutoff(completion, cutoff)) {
+  if (isCompletedBeforeCutoff(completion, cutoff) && !isTakenOver(completion)) {
     return { handled_by: "MOOC_FI", ...NOTHING_TO_REPORT }
   }
 
