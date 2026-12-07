@@ -93,7 +93,7 @@ query CurrentUserCertificateCompletions(
         ...UserOverviewCourseFields
         credit_registration_delegated_at
         completions_handled_by {
-          id
+          ...CourseKeyFields
           credit_registration_delegated_at
         }
       }
