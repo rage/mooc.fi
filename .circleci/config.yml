@@ -237,15 +237,6 @@ jobs:
               - equal: [staging, << pipeline.git.branch >>]
           steps:
             - run:
-                name: Install latest sentry-cli
-                command: |
-                  npm uninstall -g @sentry/cli || true
-
-                  curl -sL https://sentry.io/get-cli/ | bash
-
-                  which sentry-cli
-                  sentry-cli --version
-            - run:
                 name: "Push image"
                 command: "bin/push-docker-backend-image.sh"
     resource_class: large
@@ -262,9 +253,6 @@ jobs:
   #         name: "Restore image"
   #         command: |
   #           docker load < ./build/moocfi-backend.tar.gz
-  #     - run:
-  #         name: "Install Sentry client"
-  #         command: npm i -g @sentry/cli --unsafe-perm
   #     - run:
   #         name: "Push image if on master/staging"
   #         command: "bin/push-docker-backend-image.sh"
