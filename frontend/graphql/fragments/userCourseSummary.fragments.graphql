@@ -4,6 +4,8 @@ fragment UserCourseSummaryCourseFields on Course {
   credit_registration_delegated_at
   completions_handled_by {
     id
+    slug
+    name
     credit_registration_delegated_at
   }
   link

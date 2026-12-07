@@ -94,6 +94,8 @@ query CurrentUserCertificateCompletions(
         credit_registration_delegated_at
         completions_handled_by {
           id
+          slug
+          name
           credit_registration_delegated_at
         }
       }
