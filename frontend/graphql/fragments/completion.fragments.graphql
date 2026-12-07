@@ -22,9 +22,7 @@ fragment CompletionCourseFields on Course {
   has_certificate
   credit_registration_delegated_at
   completions_handled_by {
-    id
-    slug
-    name
+    ...CourseKeyFields
     credit_registration_delegated_at
   }
 }
