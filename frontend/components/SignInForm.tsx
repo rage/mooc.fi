@@ -16,13 +16,20 @@ import { styled } from "@mui/material/styles"
 import { FormSubmitButton as SubmitButton } from "/components/Buttons/FormSubmitButton"
 import { useLoginStateContext } from "/contexts/LoginStateContext"
 import { useTranslator } from "/hooks/useTranslator"
-import { isSignedIn, signIn } from "/lib/authentication"
+import { signIn } from "/lib/authentication"
 import { coursesPageUrl } from "/lib/coursesBaseUrl"
+import { SignInError } from "/lib/signInError"
 import CommonTranslations from "/translations/common"
 
 const StyledForm = styled("form")`
   padding: 1em;
 `
+
+const FAILURE_MESSAGES = {
+  invalidCredentials: "loginFailedError",
+  unavailable: "loginUnavailableError",
+  unexpected: "loginUnexpectedError",
+} as const
 
 function SignIn(props?: PropsOf<typeof StyledForm>) {
   const { logInOrOut } = useLoginStateContext()
@@ -31,12 +38,14 @@ function SignIn(props?: PropsOf<typeof StyledForm>) {
   const apollo = useApolloClient()
   const [password, setPassword] = useState("")
   const [email, setEmail] = useState("")
-  const [error, setError] = useState(false)
+  const [failure, setFailure] = useState<keyof typeof FAILURE_MESSAGES | null>(
+    null,
+  )
+  const [submitting, setSubmitting] = useState(false)
+  const error = failure !== null
 
   const emailFieldRef = useRef<HTMLInputElement>(null)
   const passwordFieldRef = useRef<HTMLInputElement>(null)
-
-  let errorTimeout: NodeJS.Timeout | null = null
 
   useEffect(() => {
     const inputFieldSetter = () => {
@@ -51,7 +60,6 @@ function SignIn(props?: PropsOf<typeof StyledForm>) {
       setTimeout(inputFieldSetter, 10),
       setTimeout(inputFieldSetter, 1000),
       setTimeout(inputFieldSetter, 5000),
-      errorTimeout,
     ]
 
     return () => timeouts.forEach((t) => t && clearTimeout(t))
@@ -68,7 +76,7 @@ function SignIn(props?: PropsOf<typeof StyledForm>) {
           autoComplete="nope"
           onChange={(o) => {
             setEmail(o.target.value)
-            setError(false)
+            setFailure(null)
           }}
         />
       </FormControl>
@@ -82,11 +90,11 @@ function SignIn(props?: PropsOf<typeof StyledForm>) {
           autoComplete="nope"
           onChange={(o) => {
             setPassword(o.target.value)
-            setError(false)
+            setFailure(null)
           }}
         />
-        <FormHelperText error={error}>
-          {error && t("loginFailedError")}
+        <FormHelperText error={error} role="alert">
+          {failure && t(FAILURE_MESSAGES[failure])}
         </FormHelperText>
       </FormControl>
 
@@ -96,10 +104,12 @@ function SignIn(props?: PropsOf<typeof StyledForm>) {
         variant="contained"
         color="secondary"
         fullWidth
-        disabled={email.trim() === "" || password.trim() === ""}
+        disabled={submitting || email.trim() === "" || password.trim() === ""}
         onClick={async (e: any) => {
           // TODO: typing
           e.preventDefault()
+          setFailure(null)
+          setSubmitting(true)
           try {
             await signIn({ email, password, shallow: false }, apollo)
             try {
@@ -107,21 +117,13 @@ function SignIn(props?: PropsOf<typeof StyledForm>) {
             } catch (e) {
               console.error("Login in or out failed")
             }
-            if (errorTimeout) {
-              clearTimeout(errorTimeout)
-            }
           } catch (error) {
             console.error("Login failed due to this error: ", error)
-            setError(true)
-            if (isSignedIn(undefined as any)) {
-              console.error("Logging in was successful but it crashed")
-            }
-            errorTimeout = setTimeout(() => {
-              setError(false)
-              if (errorTimeout) {
-                clearTimeout(errorTimeout)
-              }
-            }, 5000)
+            setFailure(
+              error instanceof SignInError ? error.failure : "unexpected",
+            )
+          } finally {
+            setSubmitting(false)
           }
         }}
       >

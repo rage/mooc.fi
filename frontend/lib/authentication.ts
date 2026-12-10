@@ -6,6 +6,8 @@ import { ApolloClient } from "@apollo/client"
 
 import { BACKEND_URL } from "./backendUrl"
 import { isSafeRedirectPath } from "./redirectBack"
+import { toSignInError } from "./signInError"
+import { TMC_BASE_URL } from "./tmcBaseUrl"
 
 export const isSignedIn = (ctx?: NextContext): boolean => {
   if (typeof window !== "undefined") {
@@ -62,6 +64,10 @@ interface SignInProps {
   shallow?: boolean
 }
 
+// tmc-client-js sends its stored token in place of the one it just got, so once sign-out has
+// revoked that token every email sign-in hangs. Drop when tmc-client-js uses the fresh token.
+const forgetTmcClientUser = () => localStorage.removeItem("tmc.user")
+
 export const signIn = async (
   { email, password, redirect = true, shallow = true }: SignInProps,
   apollo?: ApolloClient,
@@ -73,7 +79,12 @@ export const signIn = async (
     "59a09eef080463f90f8c2f29fbf63014167d13580e1de3562e57b9e6e4515182",
     "2ddf92a15a31f87c1aabb712b7cfd1b88f3465465ec475811ccce6febb1bad28",
   )
-  const res = await tmcClient.authenticate({ username: email, password })
+  forgetTmcClientUser()
+  const res = await tmcClient
+    .authenticate({ username: email, password })
+    .catch(async (rejection: unknown) => {
+      throw await toSignInError(rejection)
+    })
   const details = await startSession(res.accessToken, apollo)
 
   cb?.()
@@ -129,6 +140,7 @@ export const clearSession = () => {
   const cookieAttributes = authCookieAttributes()
   document.cookie = `access_token=; expires=Thu, 01 Jan 1970 00:00:01 GMT${cookieAttributes}`
   document.cookie = `admin=; expires=Thu, 01 Jan 1970 00:00:01 GMT${cookieAttributes}`
+  forgetTmcClientUser()
 }
 
 /** Drops the session and revokes its token at TMC; see {@link signOut} for the UI. */
@@ -171,7 +183,7 @@ interface UserInfo {
 
 export async function userDetails(accessToken: string): Promise<UserInfo> {
   const res = await fetch(
-    `https://tmc.mooc.fi/api/v8/users/current?show_user_fields=true`,
+    `${TMC_BASE_URL}/api/v8/users/current?show_user_fields=true`,
     {
       headers: {
         "Content-Type": "application/json",

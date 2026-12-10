@@ -1,8 +1,8 @@
 import { Button, Stack, SxProps, Theme } from "@mui/material"
 
 import { useTranslator } from "/hooks/useTranslator"
-import { TMC_BASE_URL } from "/lib/account"
 import { COURSES_BASE_URL } from "/lib/coursesBaseUrl"
+import { TMC_BASE_URL } from "/lib/tmcBaseUrl"
 import UsersTranslations from "/translations/users"
 
 interface ExternalUserLinksProps {

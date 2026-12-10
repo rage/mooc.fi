@@ -8,6 +8,10 @@ export default {
   forgottenpw: "Glömt ditt lösenord?",
   loginFailedError:
     "Inloggning misslyckades. Felaktigt lösenord eller e-post/användarnamn",
+  loginUnavailableError:
+    "Inloggningen är tillfälligt otillgänglig. Försök igen om en stund.",
+  loginUnexpectedError:
+    "Inloggningen misslyckades på grund av ett fel hos oss. Försök igen och kontakta mooc@helsinki.fi om problemet kvarstår.",
   password: "Lösenord",
   username: "E-post eller användarnamn",
   skiplink: "till huvudinnehållet",

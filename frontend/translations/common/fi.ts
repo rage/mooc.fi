@@ -9,6 +9,10 @@ export default {
   forgottenpw: "Unohditko salasanasi?",
   loginFailedError:
     "Kirjautuminen epäonnistui. Virheellinen salasana tai sähköpostiosoite/käyttäjänimi",
+  loginUnavailableError:
+    "Kirjautuminen ei ole juuri nyt käytettävissä. Yritä hetken kuluttua uudelleen.",
+  loginUnexpectedError:
+    "Kirjautuminen epäonnistui meidän päässämme olevan virheen vuoksi. Yritä uudelleen, ja ota yhteyttä osoitteeseen mooc@helsinki.fi, jos ongelma jatkuu.",
   password: "Salasana",
   username: "Sähköpostiosoite tai käyttäjänimi",
   skiplink: "pääsisältöön",

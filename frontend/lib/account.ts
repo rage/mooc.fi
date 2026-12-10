@@ -1,8 +1,7 @@
 import { v4 as uuidv4 } from "uuid"
 
 import { getAccessToken } from "/lib/authentication"
-
-export const TMC_BASE_URL = "https://tmc.mooc.fi"
+import { TMC_BASE_URL } from "/lib/tmcBaseUrl"
 
 const BASE_URL = `${TMC_BASE_URL}/api/v8`
 
