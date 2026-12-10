@@ -1,6 +1,7 @@
 import { NextPageContext as NextContext } from "next"
 import Router from "next/router"
 import nookies from "nookies"
+import { TmcClient } from "tmc-client-js"
 
 import { ApolloClient } from "@apollo/client"
 
@@ -51,6 +52,7 @@ export const startSession = async (
   const cookieAttributes = authCookieAttributes()
   document.cookie = `access_token=${accessToken}${cookieAttributes}`
   document.cookie = `admin=${details.administrator}${cookieAttributes}`
+  forgetLegacyTmcUser()
 
   await apollo?.resetStore()
 
@@ -64,9 +66,17 @@ interface SignInProps {
   shallow?: boolean
 }
 
-// tmc-client-js sends its stored token in place of the one it just got, so once sign-out has
-// revoked that token every email sign-in hangs. Drop when tmc-client-js uses the fresh token.
-const forgetTmcClientUser = () => localStorage.removeItem("tmc.user")
+const tmcClient = new TmcClient({
+  clientId: "59a09eef080463f90f8c2f29fbf63014167d13580e1de3562e57b9e6e4515182",
+  clientSecret:
+    "2ddf92a15a31f87c1aabb712b7cfd1b88f3465465ec475811ccce6febb1bad28",
+  baseUrl: TMC_BASE_URL,
+  // The session lives in cookies; a stored copy of the token would outlive sign-out.
+  storage: null,
+})
+
+// Where tmc-client-js 0.0.x kept its copy of the token; browsers from before 1.0 still have one.
+const forgetLegacyTmcUser = () => localStorage.removeItem("tmc.user")
 
 export const signIn = async (
   { email, password, redirect = true, shallow = true }: SignInProps,
@@ -74,16 +84,10 @@ export const signIn = async (
   cb?: () => void,
 ) => {
   const { locale = "fi" } = Router
-  const { default: TmcClient } = await import("tmc-client-js")
-  const tmcClient = new TmcClient(
-    "59a09eef080463f90f8c2f29fbf63014167d13580e1de3562e57b9e6e4515182",
-    "2ddf92a15a31f87c1aabb712b7cfd1b88f3465465ec475811ccce6febb1bad28",
-  )
-  forgetTmcClientUser()
   const res = await tmcClient
-    .authenticate({ username: email, password })
-    .catch(async (rejection: unknown) => {
-      throw await toSignInError(rejection)
+    .signIn({ username: email, password })
+    .catch((rejection: unknown) => {
+      throw toSignInError(rejection)
     })
   const details = await startSession(res.accessToken, apollo)
 
@@ -140,7 +144,7 @@ export const clearSession = () => {
   const cookieAttributes = authCookieAttributes()
   document.cookie = `access_token=; expires=Thu, 01 Jan 1970 00:00:01 GMT${cookieAttributes}`
   document.cookie = `admin=; expires=Thu, 01 Jan 1970 00:00:01 GMT${cookieAttributes}`
-  forgetTmcClientUser()
+  forgetLegacyTmcUser()
 }
 
 /** Drops the session and revokes its token at TMC; see {@link signOut} for the UI. */

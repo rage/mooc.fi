@@ -1,3 +1,5 @@
+import { InvalidCredentialsError } from "tmc-client-js"
+
 /** Why a TMC password sign-in failed. */
 export type SignInFailure = "invalidCredentials" | "unavailable"
 
@@ -10,22 +12,14 @@ export class SignInError extends Error {
 }
 
 /**
- * Classifies a tmc-client-js `authenticate` rejection: the TMC `Response` for an error status,
- * otherwise a network error.
+ * Classifies a tmc-client-js `signIn` rejection.
  *
  * `invalidCredentials` when TMC refuses the password (also when courses.mooc.fi, which checks
  * migrated accounts' passwords, is down); `unavailable` for anything else.
  */
-export const toSignInError = async (
-  rejection: unknown,
-): Promise<SignInError> => {
-  if (!(rejection instanceof Response)) {
-    return new SignInError("unavailable")
-  }
-  const body: { error?: unknown } | null = await rejection
-    .json()
-    .catch(() => null)
-  return new SignInError(
-    body?.error === "invalid_grant" ? "invalidCredentials" : "unavailable",
+export const toSignInError = (rejection: unknown): SignInError =>
+  new SignInError(
+    rejection instanceof InvalidCredentialsError
+      ? "invalidCredentials"
+      : "unavailable",
   )
-}

@@ -83,6 +83,8 @@ minimumReleaseAgeExclude:
   - "@next/swc-win32-x64-msvc@16.4.5"
   # Released inside the 7-day window; its prisma peers are exact, so it has to be 7.10.1.
   - "@morgothulhu/nexus-plugin-prisma@7.10.1"
+  # Our own package, released inside the 7-day window to fix the stale-token sign-in hang.
+  - "tmc-client-js@1.0.0"
 
 packageExtensions:
   # Its install script calls node-gyp from PATH, which pnpm no longer bundles.
