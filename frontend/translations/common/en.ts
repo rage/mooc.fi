@@ -8,6 +8,10 @@ export default {
   profile: "My profile",
   forgottenpw: "Forgot your password?",
   loginFailedError: "Login failed. Wrong password or email address/username",
+  loginUnavailableError:
+    "Login is temporarily unavailable. Please try again in a moment.",
+  loginUnexpectedError:
+    "Login failed because of an error on our side. Please try again, and contact mooc@helsinki.fi if it keeps failing.",
   password: "Password",
   username: "Email or username",
   skiplink: "To main content",
