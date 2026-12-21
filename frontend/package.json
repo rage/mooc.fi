@@ -58,7 +58,7 @@
     "next": "16.4.5",
     "next-seo": "^7.3.0",
     "nookies": "^2.5.2",
-    "papaparse": "^5.7.0",
+    "papaparse": "^5.7.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-dropzone": "^20.1.4",
